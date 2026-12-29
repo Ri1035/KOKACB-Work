@@ -2,7 +2,7 @@
 // 约束：仅缓存静态应用壳、字体、WASM 与 R2 只读公共依赖，绝不缓存用户文件或写入型请求；
 // 完整保留源站响应头（包括根路径 COOP/COEP 与 /graph/* 的剥离边界）。
 
-const CACHE_NAME = "kokacb-work-v1.3";
+const CACHE_NAME = "kokacb-work-v1.3b";
 
 const PRECACHE_URLS = [
   "/",

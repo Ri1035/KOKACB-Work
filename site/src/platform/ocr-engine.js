@@ -44,7 +44,7 @@ async function loadPdfjs() {
   return pdfjsPromise;
 }
 
-async function ensureOcrInstance({ signal, onStage }) {
+async function ensureOcrInstance({ signal, onStage, onModelCached }) {
   if (ocrInstancePromise) return ocrInstancePromise;
 
   const task = (async () => {
@@ -67,6 +67,7 @@ async function ensureOcrInstance({ signal, onStage }) {
       }),
     ]);
 
+    onModelCached?.();
     checkAborted(signal);
     onStage?.("正在初始化本地 PP-OCRv4 神经网络会话…", 0.94);
 
@@ -256,11 +257,11 @@ export async function extractPdfText(
         if (!ocrInstance) {
           ocrInstance = await ensureOcrInstance({
             signal,
+            onModelCached,
             onStage: (msg, frac) => {
               onProgress?.(msg, baseFraction + (frac * 0.5) / Math.max(1, targetPages.length));
             },
           });
-          onModelCached?.();
         }
         checkAborted(signal);
         onProgress?.(

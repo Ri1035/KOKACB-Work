@@ -90,3 +90,37 @@ test("serveR2Object 支持 GET / HEAD / Range / ETag 304 并返回 CORP 同源�
   );
   assert.equal(missing.status, 404);
 });
+
+test("serveR2Object 为 OCR Worker 资源下发 COEP 头而不影响图谱资源", async () => {
+  const bytes = new TextEncoder().encode("export default {};");
+  const bucket = createMockBucket(
+    new Map([
+      ["kokacb-work/vendor/ocr/ort-wasm-simd-threaded.mjs", { bytes, etag: '"ocr-1"' }],
+      ["kokacb-work/vendor/graph/g6.min.js", { bytes, etag: '"g6-1"' }],
+    ]),
+  );
+  const env = { R2_BUCKET: bucket };
+
+  const ocrRes = await serveR2Object(
+    {
+      request: new Request(
+        "https://kokacb-work.pages.dev/r2/vendor/ocr/ort-wasm-simd-threaded.mjs",
+      ),
+      env,
+    },
+    "kokacb-work/vendor/ocr/ort-wasm-simd-threaded.mjs",
+  );
+  assert.equal(ocrRes.status, 200);
+  assert.equal(ocrRes.headers.get("cross-origin-embedder-policy"), "require-corp");
+  assert.equal(ocrRes.headers.get("cross-origin-resource-policy"), "same-origin");
+
+  const graphRes = await serveR2Object(
+    {
+      request: new Request("https://kokacb-work.pages.dev/r2/vendor/graph/g6.min.js"),
+      env,
+    },
+    "kokacb-work/vendor/graph/g6.min.js",
+  );
+  assert.equal(graphRes.status, 200);
+  assert.equal(graphRes.headers.get("cross-origin-embedder-policy"), null);
+});
