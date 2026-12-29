@@ -73,9 +73,8 @@ async function ensureOcrInstance({ signal, onStage, onModelCached }) {
 
     if (ort?.env?.wasm) {
       ort.env.wasm.wasmPaths = `${R2_OCR_VENDOR_BASE}/`;
-      ort.env.wasm.numThreads = self.crossOriginIsolated
-        ? Math.min(4, Math.max(1, navigator.hardwareConcurrency || 2))
-        : 1;
+      // 轻量 PP-OCRv4 在 WASM SIMD 单线程下冷启动约 0.5s 且零 pthread Worker 死锁风险、内存更省
+      ort.env.wasm.numThreads = 1;
       ort.env.wasm.simd = true;
     }
 
