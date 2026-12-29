@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 // ZIP 写入器测试：结构、CRC、UTF-8 文件名与中央目录。
 import test from "node:test";
-import { crc32, createZip, readZipDirectory } from "../site/caj/src/core/zip.js";
+import { crc32, createZip, readZipDirectory } from "../site/src/core/zip.js";
 
 const encoder = new TextEncoder();
 

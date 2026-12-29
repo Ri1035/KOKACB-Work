@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 // 批量队列测试：有界并发、状态迁移、重试、取消与暂存释放。
 import test from "node:test";
-import { STATUS, createQueue, summarize } from "../site/caj/src/core/queue.js";
+import { STATUS, createQueue, summarize } from "../site/src/core/queue.js";
 
 const makeFile = (name) => new File([new Uint8Array([1, 2, 3])], name);
 

@@ -3,29 +3,38 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>KOKACB-Work · 本地知识图谱与文献工作台</title>
-<meta name="description" content="KOKACB-Work 是纯浏览器本地运行的效率工作台集合，内置知识图谱工作台（2D/3D/思维导图/笔记）与 CAJ 转 PDF 批量转换工具，核心数据不上传服务器。">
-<meta name="theme-color" content="#0A0B0D">
+<title>KOKACB-Work · CAJ 转 PDF（浏览器本地转换）</title>
+<meta name="description" content="纯浏览器本地运行的 CAJ / KDH / NH / C8 / PDF 转通用 PDF 工具，基于 caj2pdf-rust WebAssembly 内核与 R2 只读外挂字库，文件全程不上传。">
+<meta name="theme-color" content="#F6F7F9">
+<script>
+(() => {
+  try {
+    const t = localStorage.getItem("vibe_theme") || "light";
+    if (t !== "dark") document.documentElement.setAttribute("data-theme", t);
+  } catch {
+    document.documentElement.setAttribute("data-theme", "light");
+  }
+})();
+</script>
 <link rel="canonical" href="https://kokacb-work.pages.dev/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="KOKACB-Work">
-<meta property="og:title" content="KOKACB-Work · 本地知识图谱与文献工作台">
-<meta property="og:description" content="纯浏览器本地运行：多维知识图谱工作台 + Rust WASM CAJ 转 PDF，结合 R2 同源扩展通道。">
+<meta property="og:title" content="KOKACB-Work · CAJ 转 PDF（浏览器本地转换）">
+<meta property="og:description" content="纯浏览器本地转换 CAJ / KDH / NH / C8 / PDF，文件不上传；配套知识图谱工作台。">
 <meta property="og:url" content="https://kokacb-work.pages.dev/">
 <meta property="og:locale" content="zh_CN">
 <meta property="og:image" content="https://kokacb-work.pages.dev/og-image.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="KOKACB-Work · 本地知识图谱与文献工作台">
-<meta name="twitter:description" content="纯浏览器本地运行：知识图谱工作台与 CAJ 转 PDF 转换工具。">
+<meta name="twitter:title" content="KOKACB-Work · CAJ 转 PDF">
+<meta name="twitter:description" content="纯浏览器本地转换，文件不上传。支持批量与流式打包下载。">
 <meta name="twitter:image" content="https://kokacb-work.pages.dev/og-image.png">
 <link rel="icon" type="image/svg+xml" href="./favicon.svg">
 <link rel="icon" type="image/png" sizes="512x512" href="./favicon.png">
 <link rel="apple-touch-icon" href="./apple-touch-icon.png">
 <link rel="alternate" type="text/plain" href="./llms.txt" title="自动化操作说明">
-<link rel="stylesheet" href="./caj/fonts.css">
-<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Space+Grotesk:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="./fonts.css">
 <link rel="stylesheet" href="./shared/tokens.css">
 <link rel="stylesheet" href="./styles.css">
 </head>
@@ -33,185 +42,193 @@
 
 <header class="kw-topbar">
   <div class="kw-topbar__inner">
-    <a class="kw-brand" href="./">
-      <img class="kw-brand__logo" src="./favicon.svg" alt="KOKACB-Work" width="28" height="28">
-      <span class="kw-brand__name">KOKACB-<em>Work</em></span>
-    </a>
+    <div class="kw-topbar__left">
+      <a class="kw-brand" href="./">
+        <img class="kw-brand__logo" src="./favicon.svg" alt="KOKACB-Work" width="28" height="28">
+        <span class="kw-brand__name">KOKACB-<em>Work</em></span>
+      </a>
 
-    <nav class="kw-nav" aria-label="工作台切换">
-      <a class="kw-nav__item" href="./" aria-current="page">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
-        工作台
-      </a>
-      <a class="kw-nav__item" href="./graph/">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="8" r="2.5"/><circle cx="9" cy="18" r="2.5"/><path d="m8.3 7.2 7.2 1M7.1 8.3l1.3 7.3M15.8 9.6l-4.9 6.5"/></svg>
-        知识图谱
-      </a>
-      <a class="kw-nav__item" href="./caj/">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h9a4 4 0 0 1 4 4v12H9a4 4 0 0 1-4-4V4Z"/><path d="M9 4v16"/><path d="M13 10h2M13 14h2"/></svg>
-        CAJ → PDF
-      </a>
-    </nav>
+      <nav class="kw-nav" aria-label="工具切换">
+        <a class="kw-nav__item" href="./" aria-current="page">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h9a4 4 0 0 1 4 4v12H9a4 4 0 0 1-4-4V4Z"/><path d="M9 4v16"/><path d="M13 10h2M13 14h2"/></svg>
+          CAJ → PDF
+        </a>
+        <a class="kw-nav__item" href="./graph/">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="8" r="2.5"/><circle cx="9" cy="18" r="2.5"/><path d="m8.3 7.2 7.2 1M7.1 8.3l1.3 7.3M15.8 9.6l-4.9 6.5"/></svg>
+          知识图谱
+        </a>
+      </nav>
+    </div>
 
     <div class="kw-actions">
-      <span class="kw-badge"><i class="kw-badge__dot" aria-hidden="true"></i>本地计算 · 零上传</span>
+      <a class="kw-link" href="./llms.txt">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h5"/></svg>
+        自动化操作说明 (llms.txt)
+      </a>
+      <span class="kw-ver" id="navVersion">v1.1</span>
       <button class="kw-icon-btn" id="btnTheme" type="button" aria-label="切换主题"></button>
     </div>
   </div>
 </header>
 
-<main class="hub">
-  <section class="hero">
-    <div class="hero__meta">
-      <span class="eyebrow">LOCAL-FIRST TOOLKIT · BROWSER WORKBENCH</span>
-      <span class="hero__ver" id="heroVersion">v1.0</span>
-    </div>
-    <h1>面向研究与梳理的<br><span>本地效率工作台</span></h1>
-    <p class="hero__desc">
-      所有文档解析与图谱编辑均在你的浏览器内独立运行，不经过第三方处理服务器、无需登录注册。
-      从文献解包到知识脉络沉淀，在同一套克制流畅的工作空间内完成。
-    </p>
-
-    <ul class="metrics" role="list">
-      <li>
-        <span class="metrics__k">数据处理</span>
-        <strong class="metrics__v">100% 本地运行</strong>
-      </li>
-      <li>
-        <span class="metrics__k">文档引擎</span>
-        <strong class="metrics__v">Rust + WebAssembly</strong>
-      </li>
-      <li>
-        <span class="metrics__k">图谱视图</span>
-        <strong class="metrics__v">2D / 3D / 导图 / 笔记</strong>
-      </li>
-      <li>
-        <span class="metrics__k">扩展存储</span>
-        <strong class="metrics__v">R2 同源模型与字库通道</strong>
-      </li>
-    </ul>
-  </section>
-
-  <section class="tools" aria-labelledby="toolsHeading">
-    <div class="section-head">
-      <h2 id="toolsHeading">核心工具</h2>
-      <p>点击直接进入全功能工作界面，主题偏好跨工具自动同步。</p>
-    </div>
-
-    <div class="tool-grid">
-      <article class="tool-card">
-        <div class="tool-card__top">
-          <div class="tool-card__icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round">
-              <circle cx="6" cy="6" r="2.6"/>
-              <circle cx="18" cy="7" r="2.4"/>
-              <circle cx="17" cy="18" r="2.2"/>
-              <circle cx="6" cy="17" r="2.2"/>
-              <path d="m8.5 6.4 7.1.5M7.4 8.2l7.8 8.2M17.6 9.4l-.4 6.4M6 8.6v6.2"/>
-            </svg>
-          </div>
-          <span class="tool-card__tag">GRAPH WORKBENCH</span>
-        </div>
-
-        <h3>知识图谱工作台</h3>
-        <p class="tool-card__desc">
-          集数据编辑、可视化与路径分析于一体的关系图谱工具。支持力导向 / 环形 / 径向 / 树形布局、3D 关系网、思维导图与大纲笔记四视图无缝切换，支持 JSON / CSV / Excel 导入与高清 PNG / SVG 导出。
-        </p>
-
-        <div class="tool-card__chips">
-          <span>G6 2D</span>
-          <span>3D Force</span>
-          <span>思维导图</span>
-          <span>4 套主题</span>
-          <span>localStorage</span>
-        </div>
-
-        <div class="tool-card__status" id="graphLocalStatus">
-          <i class="status-dot" aria-hidden="true"></i>
-          <span>正在读取本地图谱记录…</span>
-        </div>
-
-        <div class="tool-card__foot">
-          <a class="cta cta--primary" href="./graph/">
-            打开知识图谱
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
-          </a>
-        </div>
-      </article>
-
-      <article class="tool-card">
-        <div class="tool-card__top">
-          <div class="tool-card__icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M5 4h9a4 4 0 0 1 4 4v12H9a4 4 0 0 1-4-4V4Z"/>
-              <path d="M9 4v16"/>
-              <path d="M13 10h2M13 14h2"/>
-            </svg>
-          </div>
-          <span class="tool-card__tag">WASM CONVERTER</span>
-        </div>
-
-        <h3>CAJ → PDF 文档转换</h3>
-        <p class="tool-card__desc">
-          基于 <code>caj2pdf-rust</code> WebAssembly 内核在浏览器内直接解包知网 CAJ / KDH / HN / C8 / PDF 文献。保留大纲书签、单批最多 100 份并发处理、超过 64 MiB 自动启用 OPFS 磁盘暂存与流式 ZIP 打包下载。
-        </p>
-
-        <div class="tool-card__chips">
-          <span>CAJ / KDH</span>
-          <span>HN / C8 文本页</span>
-          <span>书签保留</span>
-          <span>流式 ZIP</span>
-          <span>COOP/COEP 隔离</span>
-        </div>
-
-        <div class="tool-card__status" id="cajR2Status">
-          <i class="status-dot" aria-hidden="true"></i>
-          <span>正在检测同源 R2 字库与模型通道…</span>
-        </div>
-
-        <div class="tool-card__foot">
-          <a class="cta cta--primary" href="./caj/">
-            打开 CAJ 转换
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
-          </a>
-        </div>
-      </article>
-    </div>
-  </section>
-
-  <section class="r2-panel" aria-labelledby="r2Heading">
-    <div class="section-head">
-      <h2 id="r2Heading">R2 同源扩展资源与模型通道</h2>
-      <p>通过 Cloudflare Pages Functions 同源只读代理挂载 R2 大体积资源，兼容 <code>COEP: require-corp</code> 隔离策略与浏览器 OPFS 持久化缓存。</p>
-    </div>
-
-    <div class="r2-grid" id="r2List">
-      <article class="r2-item">
-        <div class="r2-item__head">
-          <span class="r2-item__title">正在加载扩展资源清单…</span>
-          <span class="r2-pill">R2</span>
-        </div>
-        <p class="r2-item__desc">检查 <code>/r2/models/manifest.json</code></p>
-      </article>
-    </div>
-  </section>
-</main>
-
-<footer class="hub-footer">
-  <div class="hub-footer__inner">
-    <div class="hub-footer__brand">
-      <img src="./favicon.svg" alt="" width="24" height="24">
-      <span><strong>KOKACB-Work</strong> · KOKA 独立开发 · MIT License</span>
-    </div>
-    <div class="hub-footer__links">
-      <a href="./graph/">知识图谱</a>
-      <a href="./caj/">CAJ → PDF</a>
-      <a href="./llms.txt">自动化说明 (llms.txt)</a>
-      <span class="hub-footer__ver" id="version">v1.0</span>
+<main class="workspace">
+  <div class="ws-head">
+    <div class="ws-head__title">
+      <h1>CAJ → PDF <em>本地转换</em></h1>
+      <span class="ws-head__note">Rust + WASM 浏览器内解析 · 文件全程不上传</span>
     </div>
   </div>
+
+  <div class="ws-grid">
+    <!-- 左侧主区：直接亮出转换区、简洁选项与队列 -->
+    <section class="ws-main" aria-label="文档转换">
+      <div class="drop" id="drop" tabindex="0" role="button" aria-label="选择或拖入 CAJ、KDH、NH、C8、PDF 文件">
+        <span class="corner corner--tl" aria-hidden="true"></span>
+        <span class="corner corner--tr" aria-hidden="true"></span>
+        <span class="corner corner--bl" aria-hidden="true"></span>
+        <span class="corner corner--br" aria-hidden="true"></span>
+        <div class="drop__inner">
+          <svg class="drop__icon" viewBox="0 0 48 48" aria-hidden="true">
+            <path d="M10 8h13a6 6 0 0 1 6 6v26H16a6 6 0 0 1-6-6z" fill="none" stroke="currentColor" stroke-width="2.4"/>
+            <path d="M18 8v32" stroke="currentColor" stroke-width="2.4"/>
+            <path d="M33 20v16m0-16-5 5m5-5 5 5" fill="none" stroke="currentColor" stroke-width="2.4" opacity=".7"/>
+          </svg>
+          <p class="drop__title">拖入文件，或<span class="u">点此选择</span></p>
+          <p class="drop__hint">支持 <code>.caj</code> <code>.kdh</code> <code>.nh</code> <code>.hn</code> <code>.c8</code> <code>.pdf</code> · 单批最多 100 个 · 并发 2 路</p>
+        </div>
+        <input type="file" id="fileInput" multiple hidden
+               accept=".caj,.kdh,.nh,.c8,.hn,.caa,.teb,.pdf,application/pdf">
+      </div>
+
+      <div class="quick-opts">
+        <label class="qopt">
+          <input type="checkbox" id="optBookmarks" checked>
+          <span>保留大纲书签</span>
+        </label>
+        <label class="qopt">
+          <input type="checkbox" id="optDamaged">
+          <span>损坏页以空白替代</span>
+        </label>
+        <label class="qopt">
+          <input type="checkbox" id="optR2Fonts" checked>
+          <span>启用 C8/HN-B 外挂字库</span>
+        </label>
+      </div>
+
+      <details class="fold-bar" id="optionsPanel">
+        <summary class="fold-bar__summary">高级选项（TTKN 解密响应值）</summary>
+        <div class="fold-bar__body">
+          <label class="ttkn-field">
+            <span>TTKN 响应值 <em>（32 位十六进制，仅本地解密使用）</em></span>
+            <input type="text" id="optTtkn" maxlength="32" autocomplete="off" spellcheck="false"
+                   placeholder="例如 0123456789abcdef0123456789abcdef">
+            <small id="optTtknHint" class="opt__hint"></small>
+          </label>
+        </div>
+      </details>
+
+      <div class="queue" id="queue" hidden>
+        <div class="queue__head">
+          <span class="mono-label">转换队列</span>
+          <div class="queue__tools">
+            <button class="btn" id="retryFailedBtn" type="button" disabled>重试失败</button>
+            <button class="btn btn--primary" id="zipBtn" type="button" disabled>打包下载</button>
+            <button class="btn" id="cancelAllBtn" type="button" disabled>取消全部</button>
+            <button class="btn btn--ghost" id="clearFinishedBtn" type="button" disabled>清除已完成</button>
+            <button class="btn btn--ghost" id="resetBtn" type="button" disabled>清空</button>
+          </div>
+        </div>
+        <p class="summary" id="summary" role="status" aria-live="polite"></p>
+        <p class="notice" id="notice" role="alert" hidden></p>
+        <ul class="list" id="list" role="list"></ul>
+      </div>
+    </section>
+
+    <!-- 右侧副栏：直接亮出 R2 只读外挂资源与本机 OPFS 缓存 -->
+    <aside class="ws-side" aria-label="外挂资源与本机缓存">
+      <div class="ext-card">
+        <div class="ext-card__head">
+          <span class="mono-label">R2 只读外挂 · 本机 OPFS 缓存</span>
+        </div>
+        <p class="ext-card__scope">仅拉取公共外挂资源缓存在本机浏览器，不存储用户文件。</p>
+
+        <div class="ext-block">
+          <div class="ext-block__top">
+            <strong>C8 / HN-B 原生文本字库</strong>
+            <span class="ext-pill" id="fontCachePill">检测中</span>
+          </div>
+          <p class="ext-block__status" id="fontCacheStatus">正在检测本机 OPFS 缓存状态…</p>
+
+          <div class="ext-progress" id="fontCacheProgress" hidden>
+            <div class="bar"><i id="fontCacheBar"></i></div>
+            <small id="fontCacheProgressText"></small>
+          </div>
+
+          <div class="ext-block__actions">
+            <button class="btn btn--primary" id="fontCacheDownloadBtn" type="button" disabled>预下载缓存</button>
+            <button class="btn btn--ghost" id="fontCacheClearBtn" type="button" disabled>清除缓存</button>
+          </div>
+        </div>
+
+        <div class="ext-block ext-block--models">
+          <div class="ext-block__top">
+            <strong>外挂模型清单</strong>
+            <span class="ext-pill ext-pill--muted">/r2/models/</span>
+          </div>
+          <ul class="ext-models" id="extModelsList" role="list">
+            <li class="ext-model-empty">正在读取只读清单…</li>
+          </ul>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- 次要格式与变式说明全部默认折叠 -->
+  <details class="info-fold">
+    <summary class="info-fold__summary">查看支持的格式、上限与 CAJ 家族变式说明</summary>
+    <div class="info-fold__body">
+      <div class="mini-cards">
+        <article class="mcard">
+          <span class="tag tag--ok">稳定</span>
+          <strong>CAJ / KDH / PDF</strong>
+          <p>按文件头字节识别而非扩展名；CAJ 与 HN-A 保留大纲书签；单文件上限输入 8 GiB / 输出 16 GiB。</p>
+        </article>
+        <article class="mcard">
+          <span class="tag tag--ok">R2 字库</span>
+          <strong>HN-A / HN-B / C8</strong>
+          <p>扫描图像页直接输出；原生文本页启用 R2 字库（58.6 MiB，OPFS 缓存一次复用）即可转换。</p>
+        </article>
+        <article class="mcard">
+          <span class="tag tag--no">不支持</span>
+          <strong>CAA / TEB / CAS</strong>
+          <p>CAA 仅是描述符需原文档；TEB / CAS 上游未实现解码，会返回明确错误码与中文说明。</p>
+        </article>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th scope="col">变式</th><th scope="col">常见扩展名</th><th scope="col">支持情况</th><th scope="col">说明</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>CAJ 经典</td><td><code>.caj</code></td><td><span class="tag tag--ok">支持</span></td><td>重建 PDF 并写入大纲书签</td></tr>
+            <tr><td>KDH 2.00</td><td><code>.kdh</code> <code>.caj</code></td><td><span class="tag tag--ok">支持</span></td><td>还原内嵌 PDF 后输出</td></tr>
+            <tr><td>HN-A</td><td><code>.hn</code> <code>.nh</code> <code>.caj</code></td><td><span class="tag tag--ok">支持（图像）</span></td><td>扫描页，无文字层，可保留书签</td></tr>
+            <tr><td>HN-B / C8</td><td><code>.c8</code> <code>.caj</code></td><td><span class="tag tag--ok">支持（R2 字库）</span></td><td>图像页直出；原生文本页按需使用本机 OPFS 缓存的 R2 字库</td></tr>
+            <tr><td>纯 PDF</td><td><code>.pdf</code> <code>.caj</code></td><td><span class="tag tag--ok">支持</span></td><td>校验并按需修复后原样输出</td></tr>
+            <tr><td>CAA / TEB / CAS</td><td><code>.caa</code> <code>.teb</code> <code>.cas</code></td><td><span class="tag tag--no">仅识别 / 不支持</span></td><td>给出清晰错误码与原因提示</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </details>
+</main>
+
+<footer class="ws-footer">
+  <span>KOKACB-Work · 内核 <a href="https://github.com/rwv/caj2pdf-rust" target="_blank" rel="noreferrer">rwv/caj2pdf-rust</a>（MIT）· 本地运行零上传</span>
+  <span class="version" id="version">v1.1</span>
 </footer>
 
-<script type="module" src="./main.js"></script>
+<script type="module" src="./src/main.js"></script>
 </body>
 </html>

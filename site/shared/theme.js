@@ -1,6 +1,8 @@
-// 全站主题同步：与知识图谱工作台共享同一 localStorage 键，切换页面保持一致。
+// 全站主题同步：两个工具统一默认明亮主题，不跟随系统设备深浅色切换；
+// 仅在用户手动切换时变更，并通过 localStorage（vibe_theme）跨页保持一致。
 
 const THEME_KEY = "vibe_theme";
+const DEFAULT_THEME = "light";
 const VALID_THEMES = new Set(["dark", "light", "ocean", "forest"]);
 
 const MOON_PATH =
@@ -13,13 +15,13 @@ export function readTheme() {
     const saved = localStorage.getItem(THEME_KEY);
     if (saved && VALID_THEMES.has(saved)) return saved;
   } catch {
-    // 隐私模式或禁用存储时回退默认深色
+    // 禁用存储时回退默认明亮主题
   }
-  return "dark";
+  return DEFAULT_THEME;
 }
 
-export function applyTheme(theme = readTheme()) {
-  const next = VALID_THEMES.has(theme) ? theme : "dark";
+export function applyTheme(theme = readTheme(), persist = false) {
+  const next = VALID_THEMES.has(theme) ? theme : DEFAULT_THEME;
   if (next === "dark") {
     document.documentElement.removeAttribute("data-theme");
   } else {
@@ -29,10 +31,12 @@ export function applyTheme(theme = readTheme()) {
   if (meta) {
     meta.setAttribute("content", next === "dark" ? "#0A0B0D" : "#F6F7F9");
   }
-  try {
-    localStorage.setItem(THEME_KEY, next);
-  } catch {
-    // 忽略存储写入异常
+  if (persist) {
+    try {
+      localStorage.setItem(THEME_KEY, next);
+    } catch {
+      // 忽略存储写入异常
+    }
   }
   return next;
 }
@@ -48,17 +52,17 @@ export function bindThemeToggle(button) {
       : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${MOON_PATH}"/></svg>`;
   };
 
-  let current = applyTheme(readTheme());
+  let current = applyTheme(readTheme(), false);
   renderIcon(current);
 
   button.addEventListener("click", () => {
-    current = applyTheme(current === "dark" ? "light" : "dark");
+    current = applyTheme(current === "dark" ? "light" : "dark", true);
     renderIcon(current);
   });
 
   window.addEventListener("storage", (event) => {
     if (event.key === THEME_KEY) {
-      current = applyTheme(readTheme());
+      current = applyTheme(readTheme(), false);
       renderIcon(current);
     }
   });

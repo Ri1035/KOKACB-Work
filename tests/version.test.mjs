@@ -1,9 +1,9 @@
-// 全站版本、路由、响应头与必需资产守门测试。
+// 全站版本、路由、默认明亮主题、路径级安全头与必备资产守门测试。
 import assert from "node:assert/strict";
 import { readFile, stat } from "node:fs/promises";
 import test from "node:test";
-import { VERSION as CAJ_VERSION } from "../site/caj/src/config.js";
 import { SITE_ORIGIN, VERSION } from "../site/shared/version.js";
+import { VERSION as CAJ_VERSION } from "../site/src/config.js";
 
 const ROOT = new URL("..", import.meta.url);
 
@@ -18,22 +18,38 @@ test("CHANGELOG 首条与全站版本一致", async () => {
   assert.equal(first, VERSION, "CHANGELOG 顶部版本应与 shared/version.js 一致");
 });
 
-test("三处页面均登记了版本号节点与网站图标", async () => {
-  for (const rel of ["site/index.html", "site/graph/index.html", "site/caj/index.html"]) {
-    const html = await readFile(new URL(rel, ROOT), "utf8");
-    assert.match(html, /id="version"/, `${rel} 应包含 id="version"`);
-    assert.match(html, /favicon\.svg/, `${rel} 应引用统一图标 favicon.svg`);
-  }
+test("两个工具页面均登记版本号节点、统一图标与默认明亮主题", async () => {
+  const homeHtml = await readFile(new URL("site/index.html", ROOT), "utf8");
   const graphHtml = await readFile(new URL("site/graph/index.html", ROOT), "utf8");
+
+  for (const [name, html] of [
+    ["site/index.html", homeHtml],
+    ["site/graph/index.html", graphHtml],
+  ]) {
+    assert.match(html, /id="version"/, `${name} 应包含 id="version"`);
+    assert.match(html, /favicon\.svg/, `${name} 应引用统一图标 favicon.svg`);
+    assert.doesNotMatch(html, /prefers-color-scheme/, `${name} 不得自动跟随设备深浅主题`);
+  }
+
   assert.ok(
     graphHtml.includes(`<span class="kw-ver" id="version">${VERSION}</span>`),
     "知识图谱页展示版本号应与全站版本一致",
   );
+  assert.match(
+    homeHtml,
+    /<header[\s\S]*href="\.\/llms\.txt"[\s\S]*<\/header>/,
+    "自动化操作说明 llms.txt 应位于首页顶部导航栏",
+  );
+  assert.match(homeHtml, /id="fontCacheDownloadBtn"/, "首页应直接展示 R2 外挂缓存管理面板");
+  assert.match(homeHtml, /<details class="info-fold">/, "次要说明应默认折叠");
+  assert.match(graphHtml, /id="btnToggleSidebar"/, "图谱页应提供左侧栏折叠按钮");
+  assert.match(graphHtml, /id="btnToggleInspector"/, "图谱页应提供右侧属性面板折叠按钮");
 });
 
 test("站点必备静态与函数文件存在", async () => {
   for (const rel of [
     "site/index.html",
+    "site/styles.css",
     "site/404.html",
     "site/favicon.svg",
     "site/robots.txt",
@@ -42,10 +58,11 @@ test("站点必备静态与函数文件存在", async () => {
     "site/_headers",
     "site/_redirects",
     "site/graph/index.html",
-    "site/caj/index.html",
+    "site/src/platform/font-cache.js",
+    "site/src/ui/cache-panel.js",
     "functions/_lib/r2.js",
     "functions/r2/[[path]].js",
-    "functions/caj/vendor/caj2pdf/caj2pdf-fonts-v1.bin.js",
+    "functions/vendor/caj2pdf/caj2pdf-fonts-v1.bin.js",
     "wrangler.jsonc",
     "biome.json",
     "LICENSE",
@@ -54,46 +71,47 @@ test("站点必备静态与函数文件存在", async () => {
   }
 });
 
-test("_headers 仅对 /caj 路径开启 COEP，避免阻断 /graph 外部资源", async () => {
-  const headers = await readFile(new URL("site/_headers", ROOT), "utf8");
+test("_headers 根路径开启 COOP/COEP 并在 /graph/* 剥离，_redirects 兼容旧 /caj 路径", async () => {
+  const [headers, redirects] = await Promise.all([
+    readFile(new URL("site/_headers", ROOT), "utf8"),
+    readFile(new URL("site/_redirects", ROOT), "utf8"),
+  ]);
   const blocks = headers.split(/\r?\n\r?\n+/);
   const rootBlock = blocks.find((b) => b.trim().startsWith("/*"));
-  const cajBlock = blocks.find((b) => b.trim().startsWith("/caj/*"));
-  assert.ok(rootBlock, "应存在全局 /* 响应头规则");
-  assert.ok(cajBlock, "应存在 /caj/* 响应头规则");
-  assert.doesNotMatch(
-    rootBlock,
-    /Cross-Origin-Embedder-Policy/i,
-    "全局 /* 不得开启 COEP，否则会阻断知识图谱外部资源",
-  );
-  assert.match(cajBlock, /Cross-Origin-Opener-Policy:\s*same-origin/i);
-  assert.match(cajBlock, /Cross-Origin-Embedder-Policy:\s*require-corp/i);
+  const graphBlock = blocks.find((b) => b.trim().startsWith("/graph/*"));
+  assert.ok(rootBlock, "应存在 /* 响应头规则");
+  assert.ok(graphBlock, "应存在 /graph/* 响应头规则");
+  assert.match(rootBlock, /Cross-Origin-Opener-Policy:\s*same-origin/i);
+  assert.match(rootBlock, /Cross-Origin-Embedder-Policy:\s*require-corp/i);
+  assert.match(graphBlock, /!\s*Cross-Origin-Embedder-Policy/i);
+  assert.match(graphBlock, /!\s*Cross-Origin-Opener-Policy/i);
+  assert.match(redirects, /^\/caj\s+\/\s+308/m);
 });
 
-test("llms.txt 覆盖门户、知识图谱与 CAJ 关键选择器", async () => {
-  const [guide, cajHtml] = await Promise.all([
+test("llms.txt 覆盖首页 CAJ 转换、外挂缓存与知识图谱关键选择器", async () => {
+  const [guide, homeHtml] = await Promise.all([
     readFile(new URL("site/llms.txt", ROOT), "utf8"),
-    readFile(new URL("site/caj/index.html", ROOT), "utf8"),
+    readFile(new URL("site/index.html", ROOT), "utf8"),
   ]);
   for (const token of [
     "/graph/",
-    "/caj/",
     "#fileInput",
     "#summary",
     "#zipBtn",
     "#resetBtn",
+    "#fontCacheDownloadBtn",
+    "#btnToggleSidebar",
     "__cajState",
     "100",
   ]) {
     assert.ok(guide.includes(token), `llms.txt 应说明 ${token}`);
   }
-  assert.match(cajHtml, /rel="alternate"[^>]+href="\.\.\/llms\.txt"/);
+  assert.match(homeHtml, /rel="alternate"[^>]+href="\.\/llms\.txt"/);
 });
 
 test("404 页共用统一视觉样式且设置 noindex", async () => {
   const html = await readFile(new URL("site/404.html", ROOT), "utf8");
   assert.match(html, /href="\/shared\/tokens\.css"/);
-  assert.match(html, /href="\/styles\.css"/);
   assert.match(html, /noindex/);
 });
 
@@ -107,7 +125,7 @@ test("robots 与 sitemap 指向全站 canonical 域名", async () => {
   assert.equal(canonical, SITE_ORIGIN);
   const escaped = canonical.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   assert.match(robots, new RegExp(`Sitemap: ${escaped}/sitemap\\.xml`));
-  for (const route of ["/", "/graph/", "/caj/"]) {
+  for (const route of ["/", "/graph/"]) {
     assert.ok(sitemap.includes(`<loc>${canonical}${route}</loc>`), `sitemap 应包含 ${route}`);
   }
 });

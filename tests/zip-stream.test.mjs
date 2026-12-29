@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 // 流式归档测试：与非流式结果逐字节一致、多块 CRC、长度校验与上限保护。
 import test from "node:test";
-import { zipStream } from "../site/caj/src/core/zip-stream.js";
-import { createZip, readZipDirectory } from "../site/caj/src/core/zip.js";
+import { zipStream } from "../site/src/core/zip-stream.js";
+import { createZip, readZipDirectory } from "../site/src/core/zip.js";
 
 const DATE = new Date(2026, 9, 17, 9, 35, 0);
 const encoder = new TextEncoder();

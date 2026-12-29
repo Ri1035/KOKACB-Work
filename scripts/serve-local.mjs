@@ -1,5 +1,5 @@
-// 本地开发服务器：按路径精准模拟 Cloudflare Pages 的 _headers 与 R2 静态分发。
-// 规则：仅 /caj 与 /caj/* 开启 COOP/COEP，避免阻断 /graph/* 的外部 CDN 与自定义图片。
+// 本地开发服务器：按路径精准模拟 Cloudflare Pages 的 _headers 与 R2 只读外挂代理。
+// 规则：根路径 /（CAJ → PDF）开启 COOP/COEP；/graph 与 /graph/* 剥离 COOP/COEP 以兼容外部资源。
 // 用法：npm run dev（默认 http://127.0.0.1:8082，支持 PORT 环境变量）
 
 import { readFile, stat } from "node:fs/promises";
@@ -30,8 +30,8 @@ const TYPES = {
   ".onnx": "application/octet-stream",
 };
 
-function isCajPath(pathname) {
-  return pathname === "/caj" || pathname.startsWith("/caj/");
+function isGraphPath(pathname) {
+  return pathname === "/graph" || pathname.startsWith("/graph/");
 }
 
 function securityHeaders(pathname, extra = {}) {
@@ -42,7 +42,7 @@ function securityHeaders(pathname, extra = {}) {
     "Cache-Control": "no-store",
     ...extra,
   };
-  if (isCajPath(pathname)) {
+  if (!isGraphPath(pathname)) {
     headers["Cross-Origin-Opener-Policy"] = "same-origin";
     headers["Cross-Origin-Embedder-Policy"] = "require-corp";
     headers["Cross-Origin-Resource-Policy"] = "same-origin";
@@ -52,7 +52,7 @@ function securityHeaders(pathname, extra = {}) {
 
 async function tryServeR2Mock(pathname, req, res) {
   let key = null;
-  if (pathname === "/caj/vendor/caj2pdf/caj2pdf-fonts-v1.bin") {
+  if (pathname === "/vendor/caj2pdf/caj2pdf-fonts-v1.bin") {
     key = "kokacb-work/fonts/caj2pdf-fonts-v1.bin";
   } else if (pathname.startsWith("/r2/")) {
     key = "kokacb-work/" + pathname.slice("/r2/".length);
@@ -70,7 +70,6 @@ async function tryServeR2Mock(pathname, req, res) {
     if (!info.isFile()) return false;
     const headers = securityHeaders(pathname, {
       "Content-Type": TYPES[extname(target)] || "application/octet-stream",
-      "Cross-Origin-Resource-Policy": "same-origin",
       "Accept-Ranges": "bytes",
       "Content-Length": String(info.size),
     });
@@ -82,7 +81,6 @@ async function tryServeR2Mock(pathname, req, res) {
     res.writeHead(200, headers).end(body);
     return true;
   } catch {
-    // 若本地未缓存 R2 模拟文件，对 manifest.json 返回本地回退清单以便预览
     if (pathname === "/r2/models/manifest.json") {
       const body = JSON.stringify({
         namespace: "kokacb-work",
@@ -90,20 +88,16 @@ async function tryServeR2Mock(pathname, req, res) {
         assets: [
           {
             id: "caj2pdf-fonts-v1",
-            name: "CAJ/C8 原生文本字库包",
-            path: "/caj/vendor/caj2pdf/caj2pdf-fonts-v1.bin",
+            name: "C8 / HN-B 原生文本字库包",
+            path: "/vendor/caj2pdf/caj2pdf-fonts-v1.bin",
             sizeBytes: 61493200,
-            status: "r2-backed",
           },
         ],
         models: [],
       });
       res.writeHead(
         200,
-        securityHeaders(pathname, {
-          "Content-Type": "application/json; charset=utf-8",
-          "Cross-Origin-Resource-Policy": "same-origin",
-        }),
+        securityHeaders(pathname, { "Content-Type": "application/json; charset=utf-8" }),
       );
       res.end(req.method === "HEAD" ? undefined : body);
       return true;
@@ -116,8 +110,12 @@ createServer(async (req, res) => {
   const url = new URL(req.url, "http://127.0.0.1");
   const rawPath = decodeURIComponent(url.pathname);
 
-  if (rawPath === "/caj" || rawPath === "/graph") {
-    res.writeHead(308, { Location: `${rawPath}/${url.search}` }).end();
+  if (rawPath === "/caj" || rawPath.startsWith("/caj/")) {
+    res.writeHead(308, { Location: `/${url.search}` }).end();
+    return;
+  }
+  if (rawPath === "/graph") {
+    res.writeHead(308, { Location: `/graph/${url.search}` }).end();
     return;
   }
 
@@ -147,7 +145,10 @@ createServer(async (req, res) => {
   } catch {
     try {
       const fallback = await readFile(join(ROOT, "404.html"));
-      res.writeHead(404, securityHeaders("/", { "Content-Type": "text/html; charset=utf-8" }));
+      res.writeHead(
+        404,
+        securityHeaders("/graph/", { "Content-Type": "text/html; charset=utf-8" }),
+      );
       res.end(req.method === "HEAD" ? undefined : fallback);
     } catch {
       res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" }).end("not found");
@@ -155,7 +156,6 @@ createServer(async (req, res) => {
   }
 }).listen(PORT, "127.0.0.1", () => {
   console.log(`KOKACB-Work 本地预览已启动：http://127.0.0.1:${PORT}/`);
-  console.log("  /       门户首页");
-  console.log("  /graph/ 知识图谱工作台");
-  console.log("  /caj/   CAJ → PDF（已开启路径级 COOP/COEP）");
+  console.log("  /       CAJ → PDF 文档转换（已开启 COOP/COEP）");
+  console.log("  /graph/ 知识图谱工作台（已剥离 COOP/COEP）");
 });

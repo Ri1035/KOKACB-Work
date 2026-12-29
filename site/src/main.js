@@ -1,11 +1,12 @@
-// 装配层：把转换内核、批量队列与视图连接起来，并同步全站主题。
+// 装配层：把转换内核、批量队列、外挂缓存面板与全站主题连接起来。
 
-import { bindThemeToggle } from "../../shared/theme.js";
+import { bindThemeToggle } from "../shared/theme.js";
 import { CONCURRENCY, MAX_BATCH, VERSION } from "./config.js";
 import { batchFileName, clampBatch, errorInfo, outputName, uniqueNames } from "./core/format.js";
 import { STATUS, createQueue, summarize } from "./core/queue.js";
 import { saveArchive } from "./platform/archive.js";
 import { convertFile } from "./platform/engine.js";
+import { bindCachePanel } from "./ui/cache-panel.js";
 import { bindDropzone } from "./ui/dropzone.js";
 import { bindOptions } from "./ui/options.js";
 import { createQueueView } from "./ui/queue-view.js";
@@ -36,8 +37,25 @@ const readOptions = bindOptions({
   hint: document.getElementById("optTtknHint"),
 });
 
+/** 外挂资源与本机 OPFS 缓存面板 */
+const cachePanel = bindCachePanel({
+  statusEl: document.getElementById("fontCacheStatus"),
+  pillEl: document.getElementById("fontCachePill"),
+  progressEl: document.getElementById("fontCacheProgress"),
+  progressBarEl: document.getElementById("fontCacheBar"),
+  progressTextEl: document.getElementById("fontCacheProgressText"),
+  downloadBtn: document.getElementById("fontCacheDownloadBtn"),
+  clearBtn: document.getElementById("fontCacheClearBtn"),
+  modelsListEl: document.getElementById("extModelsList"),
+});
+
 const queue = createQueue({
-  convert: (file, context) => convertFile(file, { ...context, options: readOptions() }),
+  convert: async (file, context) => {
+    const result = await convertFile(file, { ...context, options: readOptions() });
+    // 若本次转换触发了按需拉取 R2 字库，顺手刷新缓存面板状态
+    if (result?.report?.format === "c8") cachePanel?.refresh();
+    return result;
+  },
   concurrency: CONCURRENCY,
   onChange: (items) => draw(items),
 });
@@ -85,7 +103,6 @@ async function exportArchive() {
       },
     });
   } catch (error) {
-    // 归档失败必须让用户看到，而不是只留一条未处理的 Promise 拒绝
     const info = errorInfo(error);
     notice.textContent = `打包失败：${info.text}（${info.code}）`;
     notice.title = info.detail;
@@ -131,7 +148,10 @@ bindDropzone({
   },
 });
 
-document.getElementById("version").textContent = VERSION;
+for (const id of ["version", "navVersion"]) {
+  const node = document.getElementById(id);
+  if (node) node.textContent = VERSION;
+}
 
 /**
  * 自动化读取入口：给外部脚本一个稳定的就绪判据，

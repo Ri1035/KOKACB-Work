@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 // 归档通道测试：OPFS 流式写入、内存回退、清理时机与错误传播。
 import test from "node:test";
-import { readZipDirectory } from "../site/caj/src/core/zip.js";
-import { saveArchive } from "../site/caj/src/platform/archive.js";
+import { readZipDirectory } from "../site/src/core/zip.js";
+import { saveArchive } from "../site/src/platform/archive.js";
 
 /** 内存版 OPFS：只实现归档路径用到的接口 */
 function createFakeStorage() {

@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const SOURCE = join(ROOT, "node_modules", "caj2pdf-rust");
-const TARGET = join(ROOT, "site", "caj", "vendor", "caj2pdf");
+const TARGET = join(ROOT, "site", "vendor", "caj2pdf");
 
 const ENTRIES = [
   "browser.mjs",

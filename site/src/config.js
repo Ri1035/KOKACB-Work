@@ -1,6 +1,6 @@
 // 站点级常量：统一引用全站版本源，定义并发度、暂存阈值与格式标签。
 
-import { VERSION } from "../../shared/version.js";
+import { VERSION } from "../shared/version.js";
 
 export { VERSION };
 

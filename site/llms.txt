@@ -1,30 +1,30 @@
 # KOKACB-Work — 自动化操作说明
 
 站点：https://kokacb-work.pages.dev
-性质：纯浏览器本地运行的工作台集合，核心数据处理不上传服务器，无需登录。
+性质：纯前端本地运行，文件与图谱数据不上传服务器，无需登录。
+R2 说明：仅用于只读分发公共外挂资源（C8/HN-B 字库与可选开源模型权重），绝不存储用户文件。
 
 ## 站点路由
 
-- `/` —— 工作室门户首页（统一入口与 R2 扩展资源状态）
+- `/` —— CAJ → PDF 文档转换首页（Rust + WASM 内核，支持 OPFS 外挂字库缓存与流式 ZIP 打包）
 - `/graph/` —— 知识图谱工作台（2D / 3D / 思维导图 / 笔记大纲，本地 localStorage 持久化）
-- `/caj/` —— CAJ → PDF 批量转换（基于 caj2pdf-rust WASM 内核 + R2 按需加载 C8/HN-B 字库）
-- `/r2/models/manifest.json` —— R2 同源扩展字库与模型清单（只读 JSON）
+- `/r2/models/manifest.json` —— R2 只读外挂资源清单（JSON）
 
-## CAJ → PDF（/caj/）四步操作
+## CAJ → PDF（/）四步操作
 
-1. 打开 `https://kokacb-work.pages.dev/caj/`。
+1. 打开 `https://kokacb-work.pages.dev/`。
 2. 选文件：`#fileInput`（隐藏的 multiple input，直接赋值，不必点按钮）。
 3. 等转换：轮询 `window.__cajState()`，当 `done + failed + cancelled === total` 且 `total > 0` 即完成。
 4. 下载：点 `#zipBtn`，接住浏览器 download 事件（打包成 zip）。
 
-### /caj/ 硬性规则
+### 硬性规则
 
 - 单批最多 100 个文件（`__cajState().batchLimit`），超出部分会被忽略并提示。
 - 下一批前先点 `#resetBtn` 清空队列；并发数固定为 2。
-- 转换结果驻留内存 / OPFS，关闭页面即清除；C8 / HN-B 字库首次按需从同源 R2 拉取并缓存于 OPFS。
+- 转换结果仅驻留本机内存 / OPFS，关闭页面即释放；C8 / HN-B 字库可在右侧外挂缓存面板预下载或转换时按需写入 OPFS。
 - 失败项可点 `#retryFailedBtn` 或逐行 `[data-action="retry"]` 重试。
 
-### /caj/ 稳定选择器
+### 稳定选择器
 
 | 用途 | 选择器 |
 | --- | --- |
@@ -34,9 +34,10 @@
 | 重试失败 | `#retryFailedBtn` |
 | 打包下载 | `#zipBtn` |
 | 清空队列 | `#resetBtn` |
+| 字库缓存操作 | `#fontCacheDownloadBtn` / `#fontCacheClearBtn` / `#fontCacheStatus` |
 | 版本号 | `#version` |
 
-### /caj/ 就绪判据
+### 就绪判据
 
 ```js
 const s = window.__cajState();
@@ -47,9 +48,10 @@ s.total > 0 && s.done + s.failed + s.cancelled === s.total;
 
 | 用途 | 选择器 |
 | --- | --- |
+| 左侧栏折叠/展开 | `#btnToggleSidebar`（快捷键 `[`） |
+| 右侧属性面板折叠/展开 | `#btnToggleInspector`（快捷键 `]`） |
 | 视图切换 | `#viewSeg button[data-view="2d|3d|mind|notes"]` |
 | 布局切换 | `#layoutSeg button[data-layout="force|circular|radial|tree"]` |
 | 节点搜索 | `#searchInput` |
 | 节点 / 关系计数 | `#hudNodes` / `#hudEdges` |
-| 新建图谱 / 添加节点 | `#btnNewGraph` / `#btnAddNode` |
 | 主题切换 | `#btnTheme` |

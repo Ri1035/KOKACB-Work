@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 // 输出通道测试：用内存版 OPFS 复现磁盘暂存路径（写入、收尾、释放与回退）。
 import test from "node:test";
-import { createOutputSink, memorySink, opfsSink } from "../site/caj/src/platform/output.js";
+import { createOutputSink, memorySink, opfsSink } from "../site/src/platform/output.js";
 
 /** 极简 OPFS 双实体：只实现被测代码实际用到的接口 */
 function createFakeStorage() {

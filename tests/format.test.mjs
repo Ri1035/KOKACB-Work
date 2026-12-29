@@ -9,7 +9,7 @@ import {
   humanBytes,
   outputName,
   uniqueNames,
-} from "../site/caj/src/core/format.js";
+} from "../site/src/core/format.js";
 
 test("字节格式化按量级进位", () => {
   assert.equal(humanBytes(0), "0 B");

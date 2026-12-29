@@ -7,15 +7,7 @@
   },
   "files": {
     "ignoreUnknown": true,
-    "ignore": [
-      "node_modules",
-      ".wrangler",
-      "site/caj/vendor",
-      "site/caj/fonts",
-      "site/graph",
-      "graph-studio",
-      "caj2pdf"
-    ]
+    "ignore": ["node_modules", ".wrangler", "site/vendor", "site/fonts", "site/graph"]
   },
   "formatter": {
     "enabled": true,
