@@ -31,6 +31,7 @@ export function createOcrDialog({
   errorEl,
   outputEl,
   formatButtons,
+  layoutButtons = [],
   copyBtn,
   downloadTxtBtn,
   downloadMdBtn,
@@ -42,6 +43,7 @@ export function createOcrDialog({
   let totalPages = 0;
   let results = [];
   let outputFormat = "txt";
+  let layoutMode = "paragraph";
   let controller = null;
 
   function setError(message = "") {
@@ -63,6 +65,7 @@ export function createOcrDialog({
     const text = formatOcrDocument(results, {
       title: currentFile?.name || "",
       format: outputFormat,
+      preserveLineBreaks: layoutMode === "lines",
     });
     outputEl.value = text;
     const hasOutput = text.trim().length > 0;
@@ -76,6 +79,16 @@ export function createOcrDialog({
     outputFormat = next === "md" ? "md" : "txt";
     for (const btn of formatButtons) {
       const active = btn.dataset.ocrFmt === outputFormat;
+      btn.classList.toggle("is-on", active);
+      btn.setAttribute("aria-pressed", active ? "true" : "false");
+    }
+    renderOutput();
+  }
+
+  function setLayout(next) {
+    layoutMode = next === "lines" ? "lines" : "paragraph";
+    for (const btn of layoutButtons) {
+      const active = btn.dataset.ocrLayout === layoutMode;
       btn.classList.toggle("is-on", active);
       btn.setAttribute("aria-pressed", active ? "true" : "false");
     }
@@ -104,6 +117,7 @@ export function createOcrDialog({
     progressBar.style.width = "0%";
     progressText.textContent = "";
     setFormat("txt");
+    setLayout("paragraph");
     setBusy(false);
 
     if (typeof dialog.showModal === "function" && !dialog.open) {
@@ -195,6 +209,10 @@ export function createOcrDialog({
     btn.addEventListener("click", () => setFormat(btn.dataset.ocrFmt));
   }
 
+  for (const btn of layoutButtons) {
+    btn.addEventListener("click", () => setLayout(btn.dataset.ocrLayout));
+  }
+
   copyBtn.addEventListener("click", async () => {
     if (!outputEl.value) return;
     try {
@@ -211,12 +229,20 @@ export function createOcrDialog({
   });
 
   downloadTxtBtn.addEventListener("click", () => {
-    const content = formatOcrDocument(results, { title: currentFile?.name || "", format: "txt" });
+    const content = formatOcrDocument(results, {
+      title: currentFile?.name || "",
+      format: "txt",
+      preserveLineBreaks: layoutMode === "lines",
+    });
     downloadText(content, ocrOutputName(currentFile?.name, "txt"), "text/plain; charset=utf-8");
   });
 
   downloadMdBtn.addEventListener("click", () => {
-    const content = formatOcrDocument(results, { title: currentFile?.name || "", format: "md" });
+    const content = formatOcrDocument(results, {
+      title: currentFile?.name || "",
+      format: "md",
+      preserveLineBreaks: layoutMode === "lines",
+    });
     downloadText(content, ocrOutputName(currentFile?.name, "md"), "text/markdown; charset=utf-8");
   });
 

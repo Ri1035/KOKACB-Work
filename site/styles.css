@@ -959,6 +959,32 @@ tbody tr:last-child td {
   color: var(--text-2);
 }
 
+.ocr-dialog--compact {
+  width: min(520px, calc(100vw - 1.5rem));
+}
+
+.ocr-seg-group {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+
+.split-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  gap: 0.7rem;
+}
+
+.split-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-top: 0.35rem;
+  border-top: 1px solid var(--line);
+}
+
 .ocr-dialog__toolbar {
   display: flex;
   align-items: center;
@@ -1030,7 +1056,8 @@ tbody tr:last-child td {
 }
 
 @media (max-width: 640px) {
-  .ocr-dialog__controls {
+  .ocr-dialog__controls,
+  .split-controls {
     grid-template-columns: 1fr;
   }
   .queue__head {

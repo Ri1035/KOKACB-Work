@@ -30,13 +30,15 @@ R2 说明：仅用于只读分发公共外挂资源（C8/HN-B 字库与可选开
 | --- | --- |
 | 文件输入（hidden, multiple） | `#fileInput` |
 | 汇总条 | `#summary`（`data-total` `data-done` `data-failed` `data-cancelled` `data-packing`） |
-| 队列行 | `li.row[data-status][data-name]`（完成项含 `[data-action="ocr"]`、`[data-action="preview"]`、`[data-action="download"]`） |
+| 队列行 | `li.row[data-status][data-name]`（完成项含 `[data-action="ocr"]`、`[data-action="split"]`、`[data-action="preview"]`、`[data-action="download"]`） |
+| 合并多个 PDF | `#mergePdfBtn`（已完成 ≥ 2 份时启用） |
+| 拆分 PDF 弹窗 | `#splitDialog`（`#splitPageRange`、`#splitRotation`、`#splitExportBtn`） |
 | 重试失败 | `#retryFailedBtn` |
 | 打包下载 | `#zipBtn` |
 | 清空队列 | `#resetBtn` |
 | 字库缓存操作 | `#fontCacheDownloadBtn` / `#fontCacheClearBtn` / `#fontCacheStatus` |
 | OCR 模型缓存操作 | `#ocrCacheDownloadBtn` / `#ocrCacheClearBtn` / `#ocrCacheStatus` |
-| 本地文字提取弹窗 | `#ocrDialog`（`#ocrPageRange`、`#ocrMode`、`#ocrStartBtn`、`#ocrOutput`、`#ocrDownloadTxtBtn`、`#ocrDownloadMdBtn`） |
+| 本地文字提取弹窗 | `#ocrDialog`（`#ocrPageRange`、`#ocrMode`、`#ocrStartBtn`、`[data-ocr-layout]`、`#ocrOutput`、`#ocrDownloadTxtBtn`、`#ocrDownloadMdBtn`） |
 | 版本号 | `#version` |
 
 ### 就绪判据
@@ -52,9 +54,11 @@ s.total > 0 && s.done + s.failed + s.cancelled === s.total;
 | --- | --- |
 | 左侧栏折叠/展开 | `#btnToggleSidebar`（快捷键 `[`） |
 | 右侧属性面板折叠/展开 | `#btnToggleInspector`（快捷键 `]`） |
+| 专注画布模式 | `#btnFocusMode`（快捷键 `F`，一键收起/恢复双侧栏） |
 | 视图切换 | `#viewSeg button[data-view="2d|3d|mind|notes"]` |
 | 布局切换 | `#layoutSeg button[data-layout="force|circular|radial|tree"]` |
 | 节点搜索 | `#searchInput`（快捷键 `Ctrl+K` 或 `/`） |
 | 全量图谱备份 | `#btnBackupAll` |
+| 导入 / 导出 | `#btnImport`（支持 JSON / CSV / Excel / Markdown / Mermaid）；`#exportPop`（含 Mermaid 与 Markdown） |
 | 节点 / 关系计数 | `#hudNodes` / `#hudEdges` |
 | 主题切换 | `#btnTheme` |

@@ -99,6 +99,7 @@ export function createQueueView({ root, list, summary, buttons, actions }) {
       <div class="row__act">
         <span class="status"></span>
         <button class="btn" type="button" data-action="ocr" hidden>文字提取</button>
+        <button class="btn" type="button" data-action="split" hidden>拆分</button>
         <a class="btn" data-action="preview" target="_blank" rel="noopener" hidden>预览</a>
         <a class="btn btn--primary" data-action="download" hidden>下载 PDF</a>
         <button class="btn" type="button" data-action="retry" hidden>重试</button>
@@ -114,6 +115,7 @@ export function createQueueView({ root, list, summary, buttons, actions }) {
       fill: $("i", el),
       status: $(".status", el),
       ocr: $('[data-action="ocr"]', el),
+      split: $('[data-action="split"]', el),
       preview: $('[data-action="preview"]', el),
       download: $('[data-action="download"]', el),
       retry: $('[data-action="retry"]', el),
@@ -127,6 +129,7 @@ export function createQueueView({ root, list, summary, buttons, actions }) {
     row.name.textContent = item.name;
     row.name.title = item.name;
     row.ocr.addEventListener("click", () => actions.onOcr?.(item.id));
+    row.split.addEventListener("click", () => actions.onSplit?.(item.id));
     row.preview.addEventListener("click", (event) => {
       if (!row.url) event.preventDefault();
     });
@@ -218,6 +221,7 @@ export function createQueueView({ root, list, summary, buttons, actions }) {
         row.download.download = outputName(item.name);
       }
       row.ocr.hidden = !ready;
+      row.split.hidden = !ready;
       row.preview.hidden = !ready;
       row.download.hidden = !ready;
       row.retry.hidden = item.status !== STATUS.failed && item.status !== STATUS.cancelled;
@@ -254,11 +258,21 @@ export function createQueueView({ root, list, summary, buttons, actions }) {
     summary.dataset.packing = locked ? "1" : "0";
     buttons.zip.disabled = locked || !canZip;
     // 打包期间文案由装配层控制，避免队列变化把「打包中 42%」冲掉
-    buttons.zip.textContent = locked
-      ? options.zipLabel || "打包中…"
-      : stats.done
-        ? `打包下载 (${stats.done})`
-        : "打包下载";
+    buttons.zip.textContent =
+      locked && options.zipLabel
+        ? options.zipLabel
+        : stats.done
+          ? `打包下载 (${stats.done})`
+          : "打包下载";
+    if (buttons.mergePdf) {
+      buttons.mergePdf.disabled = locked || stats.done < 2;
+      buttons.mergePdf.textContent =
+        locked && options.mergeLabel
+          ? options.mergeLabel
+          : stats.done >= 2
+            ? `合并 PDF (${stats.done})`
+            : "合并 PDF";
+    }
     buttons.retryFailed.disabled = stats.failed + stats.cancelled === 0;
     buttons.cancelAll.disabled = stats.running + stats.queued === 0;
     // 打包期间禁止会释放输出暂存的操作，避免与归档读取竞态

@@ -164,6 +164,7 @@ export function bindCachePanel({
 
     const graphVendor = vendor.filter((item) => String(item.path || "").includes("/vendor/graph/"));
     const ocrVendor = vendor.filter((item) => String(item.path || "").includes("/vendor/ocr/"));
+    const pdfVendor = vendor.filter((item) => String(item.path || "").includes("/vendor/pdf/"));
 
     if (graphVendor.length) {
       const total = graphVendor.reduce((sum, item) => sum + (Number(item.sizeBytes) || 0), 0);
@@ -171,6 +172,7 @@ export function bindCachePanel({
       li.className = "ext-model-row";
       const name = document.createElement("span");
       name.textContent = `图谱同源依赖包（${graphVendor.length} 项）`;
+      name.title = name.textContent;
       const meta = document.createElement("small");
       meta.textContent = `R2 · ${formatSize(total)}`;
       li.append(name, meta);
@@ -183,8 +185,22 @@ export function bindCachePanel({
       li.className = "ext-model-row";
       const name = document.createElement("span");
       name.textContent = `OCR / PDF 运行时（${ocrVendor.length} 项）`;
+      name.title = name.textContent;
       const meta = document.createElement("small");
       meta.textContent = `WASM · ${formatSize(total)}`;
+      li.append(name, meta);
+      modelsListEl.appendChild(li);
+    }
+
+    if (pdfVendor.length) {
+      const total = pdfVendor.reduce((sum, item) => sum + (Number(item.sizeBytes) || 0), 0);
+      const li = document.createElement("li");
+      li.className = "ext-model-row";
+      const name = document.createElement("span");
+      name.textContent = "PDF 合并拆分引擎（pdf-lib）";
+      name.title = name.textContent;
+      const meta = document.createElement("small");
+      meta.textContent = `R2 · ${formatSize(total)}`;
       li.append(name, meta);
       modelsListEl.appendChild(li);
     }

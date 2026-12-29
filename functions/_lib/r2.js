@@ -82,8 +82,11 @@ function baseHeaders(key, httpEtag, isManifest) {
   headers.set("Content-Type", guessContentType(key));
   headers.set("Accept-Ranges", "bytes");
   headers.set("Cross-Origin-Resource-Policy", "same-origin");
-  // OCR / PDF Worker 脚本与 WASM 供开启 COEP 的首页加载，必须携带 COEP 头以允许 pthread Worker 启动
-  if (key.startsWith(`${ALLOWED_PREFIX}vendor/ocr/`)) {
+  // OCR / PDF 运行时供开启 COEP 的首页加载，携带 COEP/COOP 头保障 Worker 与动态模块畅通
+  if (
+    key.startsWith(`${ALLOWED_PREFIX}vendor/ocr/`) ||
+    key.startsWith(`${ALLOWED_PREFIX}vendor/pdf/`)
+  ) {
     headers.set("Cross-Origin-Embedder-Policy", "require-corp");
     headers.set("Cross-Origin-Opener-Policy", "same-origin");
   }

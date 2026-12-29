@@ -66,7 +66,7 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h5"/></svg>
         自动化操作说明 (llms.txt)
       </a>
-      <span class="kw-ver" id="navVersion">v1.3</span>
+      <span class="kw-ver" id="navVersion">v1.4</span>
       <button class="kw-icon-btn" id="btnTheme" type="button" aria-label="切换主题"></button>
     </div>
   </div>
@@ -133,6 +133,7 @@
           <span class="mono-label">转换队列</span>
           <div class="queue__tools">
             <button class="btn" id="retryFailedBtn" type="button" disabled>重试失败</button>
+            <button class="btn" id="mergePdfBtn" type="button" disabled>合并 PDF</button>
             <button class="btn btn--primary" id="zipBtn" type="button" disabled>打包下载</button>
             <button class="btn" id="cancelAllBtn" type="button" disabled>取消全部</button>
             <button class="btn btn--ghost" id="clearFinishedBtn" type="button" disabled>清除已完成</button>
@@ -279,9 +280,15 @@
     <p class="notice" id="ocrError" role="alert" hidden></p>
 
     <div class="ocr-dialog__toolbar">
-      <div class="ocr-seg" role="group" aria-label="输出格式">
-        <button class="ocr-seg__btn is-on" type="button" data-ocr-fmt="txt" aria-pressed="true">纯文本 TXT</button>
-        <button class="ocr-seg__btn" type="button" data-ocr-fmt="md" aria-pressed="false">Markdown</button>
+      <div class="ocr-seg-group">
+        <div class="ocr-seg" role="group" aria-label="输出格式">
+          <button class="ocr-seg__btn is-on" type="button" data-ocr-fmt="txt" aria-pressed="true">纯文本 TXT</button>
+          <button class="ocr-seg__btn" type="button" data-ocr-fmt="md" aria-pressed="false">Markdown</button>
+        </div>
+        <div class="ocr-seg" role="group" aria-label="排版方式">
+          <button class="ocr-seg__btn is-on" type="button" data-ocr-layout="paragraph" aria-pressed="true">智能分段</button>
+          <button class="ocr-seg__btn" type="button" data-ocr-layout="lines" aria-pressed="false">保留换行</button>
+        </div>
       </div>
       <div class="ocr-dialog__export">
         <button class="btn" id="ocrCopyBtn" type="button" disabled>复制全文</button>
@@ -290,13 +297,48 @@
       </div>
     </div>
 
-    <textarea class="ocr-dialog__output" id="ocrOutput" rows="12" readonly placeholder="点击「开始提取」后，文本将逐页显示在此处（全部处理均在本机浏览器完成，绝不上传文档）。"></textarea>
+    <textarea class="ocr-dialog__output" id="ocrOutput" rows="12" readonly placeholder="点击「开始提取」后，文本将逐页显示在此处（全部处理均在后台线程本机完成，绝不上传文档）。"></textarea>
+  </div>
+</dialog>
+
+<dialog class="ocr-dialog ocr-dialog--compact" id="splitDialog" aria-labelledby="splitDialogTitle">
+  <div class="ocr-dialog__panel">
+    <div class="ocr-dialog__head">
+      <div class="ocr-dialog__title-wrap">
+        <strong id="splitDialogTitle">拆分 PDF 页面</strong>
+        <span class="ocr-dialog__meta" id="splitDialogMeta">浏览器本地无损拆分 · 文件不上传</span>
+      </div>
+      <button class="btn btn--ghost" id="splitCloseBtn" type="button" aria-label="关闭窗口">关闭</button>
+    </div>
+
+    <div class="split-controls">
+      <label class="ocr-field">
+        <span>页码范围 <em>（留空表示全部，支持 1-5, 8）</em></span>
+        <input type="text" id="splitPageRange" placeholder="例如 1-5, 8" autocomplete="off" spellcheck="false">
+      </label>
+      <label class="ocr-field">
+        <span>页面旋转</span>
+        <select id="splitRotation">
+          <option value="0" selected>保持原方向（0°）</option>
+          <option value="90">顺时针 90°</option>
+          <option value="180">旋转 180°</option>
+          <option value="270">逆时针 90°</option>
+        </select>
+      </label>
+    </div>
+
+    <p class="notice" id="splitError" role="alert" hidden></p>
+
+    <div class="split-foot">
+      <span class="ocr-dialog__meta" id="splitPreviewHint">正在读取文档页数…</span>
+      <button class="btn btn--primary" id="splitExportBtn" type="button" disabled>导出拆分 PDF</button>
+    </div>
   </div>
 </dialog>
 
 <footer class="ws-footer">
   <span>KOKACB-Work · 内核 <a href="https://github.com/rwv/caj2pdf-rust" target="_blank" rel="noreferrer">rwv/caj2pdf-rust</a>（MIT）· OCR <a href="https://github.com/PaddlePaddle/PaddleOCR" target="_blank" rel="noreferrer">PP-OCRv4</a>（Apache-2.0）· 本地运行零上传</span>
-  <span class="version" id="version">v1.3</span>
+  <span class="version" id="version">v1.4</span>
 </footer>
 
 <script type="module" src="./src/main.js"></script>

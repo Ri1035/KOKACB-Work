@@ -7,11 +7,13 @@ import { batchFileName, clampBatch, errorInfo, outputName, uniqueNames } from ".
 import { STATUS, createQueue, summarize } from "./core/queue.js";
 import { saveArchive } from "./platform/archive.js";
 import { convertFile } from "./platform/engine.js";
+import { mergePdfBlobs, triggerPdfDownload } from "./platform/pdf-tools.js";
 import { bindCachePanel } from "./ui/cache-panel.js";
 import { bindDropzone } from "./ui/dropzone.js";
 import { createOcrDialog } from "./ui/ocr-dialog.js";
 import { bindOptions } from "./ui/options.js";
 import { createQueueView } from "./ui/queue-view.js";
+import { createSplitDialog } from "./ui/split-dialog.js";
 
 bindThemeToggle(document.getElementById("btnTheme"));
 registerPwa();
@@ -25,6 +27,7 @@ const notice = document.getElementById("notice");
 
 const buttons = {
   retryFailed: document.getElementById("retryFailedBtn"),
+  mergePdf: document.getElementById("mergePdfBtn"),
   zip: document.getElementById("zipBtn"),
   cancelAll: document.getElementById("cancelAllBtn"),
   clearFinished: document.getElementById("clearFinishedBtn"),
@@ -76,10 +79,24 @@ const ocrDialog = createOcrDialog({
   errorEl: document.getElementById("ocrError"),
   outputEl: document.getElementById("ocrOutput"),
   formatButtons: Array.from(document.querySelectorAll("[data-ocr-fmt]")),
+  layoutButtons: Array.from(document.querySelectorAll("[data-ocr-layout]")),
   copyBtn: document.getElementById("ocrCopyBtn"),
   downloadTxtBtn: document.getElementById("ocrDownloadTxtBtn"),
   downloadMdBtn: document.getElementById("ocrDownloadMdBtn"),
   onModelCached: () => cachePanel?.refresh(),
+});
+
+/** 本地 PDF 按页拆分与旋转弹窗 */
+const splitDialog = createSplitDialog({
+  dialog: document.getElementById("splitDialog"),
+  titleEl: document.getElementById("splitDialogTitle"),
+  metaEl: document.getElementById("splitDialogMeta"),
+  closeBtn: document.getElementById("splitCloseBtn"),
+  rangeInput: document.getElementById("splitPageRange"),
+  rotateSelect: document.getElementById("splitRotation"),
+  previewHintEl: document.getElementById("splitPreviewHint"),
+  errorEl: document.getElementById("splitError"),
+  exportBtn: document.getElementById("splitExportBtn"),
 });
 
 const queue = createQueue({
@@ -103,28 +120,62 @@ const view = createQueueView({
       const target = queue.items.find((entry) => entry.id === id);
       if (target?.blob) ocrDialog.open(target);
     },
+    onSplit: (id) => {
+      const target = queue.items.find((entry) => entry.id === id);
+      if (target?.blob) splitDialog.open(target);
+    },
     onRetry: (id) => queue.retry(id),
     onCancel: (id) => queue.cancel(id),
   },
 });
 
-/** 打包状态：非空时锁定会释放暂存的按钮，并把进度写进按钮文案 */
+/** 打包 / 合并互斥状态：非空时锁定会释放暂存的按钮，并把进度写进按钮文案 */
 let packing = null;
 
 function draw(items = queue.items) {
-  view.render(items, { locked: Boolean(packing), zipLabel: packing?.label });
+  view.render(items, {
+    locked: Boolean(packing),
+    zipLabel: packing?.kind === "zip" ? packing.label : "",
+    mergeLabel: packing?.kind === "merge" ? packing.label : "",
+  });
+}
+
+/** 将队列中所有已完成的 PDF 按顺序本地无损合并导出 */
+async function exportMergedPdf() {
+  const ready = queue.items.filter((item) => item.status === STATUS.done && item.blob);
+  if (ready.length < 2 || packing) return;
+
+  clearNotice();
+  packing = { kind: "merge", label: "合并中…" };
+  draw();
+
+  try {
+    const result = await mergePdfBlobs(ready, {
+      onProgress: (index, total) => {
+        if (!packing) return;
+        packing.label = index < total ? `合并中 ${index + 1}/${total}…` : "写入 PDF…";
+        draw();
+      },
+    });
+    triggerPdfDownload(result.blob, result.filename);
+  } catch (error) {
+    showNotice(`合并 PDF 失败：${error?.message || error}`);
+  } finally {
+    packing = null;
+    draw();
+  }
 }
 
 /** 打包下载全部已完成结果 */
 async function exportArchive() {
   const ready = queue.items.filter((item) => item.status === STATUS.done && item.blob);
-  if (!ready.length) return;
+  if (!ready.length || packing) return;
 
   const names = uniqueNames(ready.map((item) => outputName(item.name)));
   const entries = ready.map((item, index) => ({ name: names[index], blob: item.blob }));
 
   clearNotice();
-  packing = { label: "打包中…" };
+  packing = { kind: "zip", label: "打包中…" };
   draw();
 
   let lastPercent = -1;
@@ -163,6 +214,7 @@ function clearNotice() {
 }
 
 buttons.retryFailed.addEventListener("click", () => queue.retryFailed());
+buttons.mergePdf?.addEventListener("click", () => exportMergedPdf());
 buttons.zip.addEventListener("click", () => exportArchive());
 buttons.cancelAll.addEventListener("click", () => queue.cancelAll());
 buttons.clearFinished.addEventListener("click", () => queue.clearFinished());

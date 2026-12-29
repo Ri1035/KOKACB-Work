@@ -1,6 +1,13 @@
 # 开发计划与进度
 
-## v1.3（当前版本）
+## v1.4（当前版本）
+
+- [x] 将本地 PP-OCRv4 推理迁入独立 Web Worker（零主线程卡顿 + 瞬时取消），文字提取弹窗新增「智能分段 / 保留换行」零开销切换
+- [x] 将 `pdf-lib`（MIT，511 KiB）托管至 R2 同源按需加载，首页队列新增本地无损「合并 PDF」与单文档按页「拆分 / 旋转导出」
+- [x] 知识图谱工作台新增 Mermaid 源码与 Markdown 层级大纲双向导入/导出（纯逻辑可测模块 `site/shared/graph-text.js`）及专注画布模式（快捷键 `F`）
+- [x] 清理 80 KB 遗留冗余资源，补齐 `graph-text` 与 `ocr-format` 单元测试
+
+## v1.3（已发布）
 
 - [x] 将 `PP-OCRv4` 中文轻量 ONNX 模型（14.9 MiB）与 `esearch-ocr` / `onnxruntime-web` / `pdfjs-dist` 运行时托管至 R2 `kokacb-work/` 同源只读分发，更新 `manifest.json` 至 `v1.3`
 - [x] 首页完成项新增纯浏览器本地「文字提取」弹窗（支持智能原生文本/扫描页自动 OCR、强制 OCR、页码范围、实时预览与 `.txt` / `.md` 导出，文件全程不上传）

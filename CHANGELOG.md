@@ -2,6 +2,13 @@
 
 版本号严格遵循两段式规范：`v1.0` 起步，次版本逢十进一（`v1.0` → `v1.9` → `v2.0`）。
 
+## v1.4 (2026-12-29)
+
+- 本地 PP-OCRv4 神经网络推理迁移至独立后台 ES Module Web Worker（`site/src/platform/ocr-worker.js`），通过 `Transferable` 零拷贝传图，多页识别期间页面保持流畅响应且取消操作可瞬间中止；文字提取弹窗新增「智能分段 / 保留换行」即时切换，精准适配目录、公式与多行标题排版。
+- 首页（CAJ → PDF）原生集成纯前端本地 PDF 编排能力（按需从 R2 `kokacb-work/vendor/pdf/` 懒加载 `pdf-lib`，首页零额外首屏开销）：队列完成 ≥ 2 份支持一键「合并 PDF」（`#mergePdfBtn`），单文件完成项支持「拆分」（`#splitDialog`）按页码范围无损抽取并支持 0°/90°/180°/270° 旋转导出，全程浏览器本地处理绝不上传。
+- 知识图谱工作台（`/graph/`）新增 Mermaid 源码与 Markdown 层级大纲双向互转（`site/shared/graph-text.js`）：支持导入 `.md` / `.mmd` 文件一键生成图谱、导出 Mermaid（并自动复制）与 Markdown 大纲；顶栏新增专注画布模式（`#btnFocusMode`，快捷键 `F`）一键收起/恢复双侧栏。
+- 清理已废弃的 80 KB 遗留图谱图标文件，扩充 `ocr-format`、`graph-text` 与 `r2` 单元测试覆盖。
+
 ## v1.3 (2026-12-29)
 
 - 正式接入 R2 只读外挂轻量中文 OCR 模型（**PP-OCRv4** 检测/识别 ONNX 模型与中文字典，共 14.9 MiB，托管于 `kokacb-work/models/ppocr-v4-ch/`）与同源推理运行时（`esearch-ocr` + `onnxruntime-web` WASM SIMD 多线程 + `pdfjs-dist`，托管于 `kokacb-work/vendor/ocr/`）。

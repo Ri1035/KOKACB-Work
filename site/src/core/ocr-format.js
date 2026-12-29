@@ -1,4 +1,4 @@
-// 本地文字提取 / OCR 的纯逻辑工具：页码范围解析、文本层稀疏判定与结果格式化。
+// 本地文字提取 / OCR 的纯逻辑工具：页码范围解析、文本层稀疏判定、行序还原与结果格式化。
 // 遵循分层边界：严禁依赖 window / document / navigator，可在 Node 中直接单测。
 
 const EXTENSION_RE = /\.[^./\\]+$/;
@@ -88,14 +88,95 @@ export function ocrOutputName(originalName, ext = "txt") {
 }
 
 /**
- * 将按页提取的结果整理为纯文本或 Markdown。
- * @param {Array<{ page: number, source: "text" | "ocr", text: string, confidence?: number }>} entries
- * @param {{ title?: string, format?: "txt" | "md" }} [options]
+ * 生成拆分后的 PDF 文件名。
+ * @param {string} originalName
+ * @param {number[]} pages
  */
-export function formatOcrDocument(entries, { title = "", format = "txt" } = {}) {
+export function splitPdfOutputName(originalName, pages) {
+  const base = String(originalName || "document").replace(EXTENSION_RE, "") || "document";
+  if (!Array.isArray(pages) || !pages.length) return `${base}_split.pdf`;
+  if (pages.length === 1) return `${base}_p${pages[0]}.pdf`;
+  const first = pages[0];
+  const last = pages[pages.length - 1];
+  const contiguous = last - first + 1 === pages.length;
+  return contiguous ? `${base}_p${first}-${last}.pdf` : `${base}_${pages.length}页拆分.pdf`;
+}
+
+/**
+ * 将逐行 OCR 检测框按几何坐标还原为“保留原始换行”文本：
+ * - 同行（中心 Y 坐标差小于半行高）按 X 从左到右用空格拼接；
+ * - 跨行严格保留换行符，适合目录、参考文献、表格与多行标题。
+ * @param {Array<{ text: string, box?: number[][] }>} srcLines
+ */
+export function assembleOcrLines(srcLines) {
+  if (!Array.isArray(srcLines) || srcLines.length === 0) return "";
+
+  const normalized = [];
+  for (const item of srcLines) {
+    const text = String(item?.text || "").trim();
+    if (!text) continue;
+    const box = Array.isArray(item?.box) && item.box.length >= 4 ? item.box : null;
+    if (!box) {
+      normalized.push({ text, x: 0, y: normalized.length * 20, h: 16 });
+      continue;
+    }
+    const ys = box.map((pt) => Number(pt?.[1]) || 0);
+    const xs = box.map((pt) => Number(pt?.[0]) || 0);
+    const minY = Math.min(...ys);
+    const maxY = Math.max(...ys);
+    const minX = Math.min(...xs);
+    normalized.push({
+      text,
+      x: minX,
+      y: (minY + maxY) / 2,
+      h: Math.max(8, maxY - minY),
+    });
+  }
+
+  if (!normalized.length) return "";
+  normalized.sort((a, b) => a.y - b.y || a.x - b.x);
+
+  const rows = [];
+  for (const seg of normalized) {
+    const prev = rows[rows.length - 1];
+    if (prev && Math.abs(seg.y - prev.y) <= Math.max(prev.h, seg.h) * 0.55) {
+      prev.items.push(seg);
+      prev.y = (prev.y * (prev.items.length - 1) + seg.y) / prev.items.length;
+      prev.h = Math.max(prev.h, seg.h);
+    } else {
+      rows.push({ y: seg.y, h: seg.h, items: [seg] });
+    }
+  }
+
+  return rows
+    .map((row) =>
+      row.items
+        .sort((a, b) => a.x - b.x)
+        .map((item) => item.text)
+        .join(" "),
+    )
+    .join("\n")
+    .trim();
+}
+
+/**
+ * 将按页提取的结果整理为纯文本或 Markdown。
+ * @param {Array<{ page: number, source: "text" | "ocr", text: string, rawLinesText?: string, confidence?: number }>} entries
+ * @param {{ title?: string, format?: "txt" | "md", preserveLineBreaks?: boolean }} [options]
+ */
+export function formatOcrDocument(
+  entries,
+  { title = "", format = "txt", preserveLineBreaks = false } = {},
+) {
   if (!Array.isArray(entries) || entries.length === 0) return "";
 
   const sorted = [...entries].sort((a, b) => a.page - b.page);
+  const pickBody = (entry) => {
+    if (preserveLineBreaks && entry.source === "ocr" && entry.rawLinesText) {
+      return String(entry.rawLinesText).trim();
+    }
+    return String(entry.text || "").trim();
+  };
 
   if (format === "md") {
     const ocrCount = sorted.filter((e) => e.source === "ocr").length;
@@ -109,19 +190,19 @@ export function formatOcrDocument(entries, { title = "", format = "txt" } = {}) 
             ? `本地 OCR · 置信度 ${Math.round(entry.confidence * 100)}%`
             : "本地 OCR"
           : "原生文本层";
-      const body = String(entry.text || "").trim() || "_（本页未识别到文字）_";
+      const body = pickBody(entry) || "_（本页未识别到文字）_";
       return `## 第 ${entry.page} 页（${tag}）\n\n${body}`;
     });
     return `${heading}\n\n${meta}\n\n${sections.join("\n\n")}\n`;
   }
 
   if (sorted.length === 1) {
-    return `${String(sorted[0].text || "").trim()}\n`;
+    return `${pickBody(sorted[0])}\n`;
   }
 
   const blocks = sorted.map((entry) => {
     const tag = entry.source === "ocr" ? "本地 OCR" : "原生文本";
-    const body = String(entry.text || "").trim() || "（本页未识别到文字）";
+    const body = pickBody(entry) || "（本页未识别到文字）";
     return `===== 第 ${entry.page} 页（${tag}） =====\n${body}`;
   });
   return `${blocks.join("\n\n")}\n`;

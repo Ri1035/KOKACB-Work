@@ -2,10 +2,12 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
+  assembleOcrLines,
   formatOcrDocument,
   isTextLayerSparse,
   ocrOutputName,
   parsePageRange,
+  splitPdfOutputName,
 } from "../site/src/core/ocr-format.js";
 
 test("parsePageRange 留空时返回全部页码", () => {
@@ -70,4 +72,56 @@ test("formatOcrDocument 单页纯文本不加多余分隔头", () => {
     format: "txt",
   });
   assert.equal(single, "纯本地识别正文\n");
+});
+
+test("assembleOcrLines 按几何坐标保留原始换行与同行顺序", () => {
+  const text = assembleOcrLines([
+    {
+      text: "右侧列",
+      box: [
+        [260, 10],
+        [360, 10],
+        [360, 34],
+        [260, 34],
+      ],
+    },
+    {
+      text: "第二行正文",
+      box: [
+        [20, 60],
+        [180, 60],
+        [180, 84],
+        [20, 84],
+      ],
+    },
+    {
+      text: "左侧列",
+      box: [
+        [20, 12],
+        [120, 12],
+        [120, 36],
+        [20, 36],
+      ],
+    },
+  ]);
+  assert.equal(text, "左侧列 右侧列\n第二行正文");
+});
+
+test("formatOcrDocument 支持在智能分段与保留原始换行间即时切换", () => {
+  const entries = [
+    {
+      page: 1,
+      source: "ocr",
+      text: "标题正文合并在一起",
+      rawLinesText: "标题\n正文单独成行",
+    },
+  ];
+  assert.equal(formatOcrDocument(entries, { preserveLineBreaks: false }), "标题正文合并在一起\n");
+  assert.equal(formatOcrDocument(entries, { preserveLineBreaks: true }), "标题\n正文单独成行\n");
+});
+
+test("splitPdfOutputName 按页码范围生成可读文件名", () => {
+  assert.equal(splitPdfOutputName("论文.caj", [3]), "论文_p3.pdf");
+  assert.equal(splitPdfOutputName("论文.caj", [2, 3, 4]), "论文_p2-4.pdf");
+  assert.equal(splitPdfOutputName("论文.caj", [1, 3, 7]), "论文_3页拆分.pdf");
 });
