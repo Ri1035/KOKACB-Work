@@ -1,0 +1,11 @@
+node_modules/
+.wrangler/
+.env
+.env.*
+!.env.example
+dist/
+_tmp/
+_shots/
+*.log
+.DS_Store
+Thumbs.db

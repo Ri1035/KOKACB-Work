@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>找不到页面 · KOKACB-Work</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0A0B0D">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="/caj/fonts.css">
+<link rel="stylesheet" href="/shared/tokens.css">
+<link rel="stylesheet" href="/styles.css">
+<style>
+.notfound {
+  max-width: 680px;
+  margin: clamp(3rem, 10vh, 6rem) auto;
+  padding: 2rem;
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  background: var(--panel);
+  text-align: left;
+}
+.notfound__code {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  letter-spacing: 0.16em;
+  color: var(--accent);
+  margin: 0 0 0.75rem;
+}
+.notfound h1 {
+  margin: 0 0 0.8rem;
+  font-family: var(--font-display);
+  font-size: clamp(1.7rem, 4vw, 2.3rem);
+}
+.notfound p {
+  margin: 0 0 1.6rem;
+  color: var(--text-2);
+}
+.notfound__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+</style>
+</head>
+<body>
+<header class="kw-topbar">
+  <div class="kw-topbar__inner">
+    <a class="kw-brand" href="/">
+      <img class="kw-brand__logo" src="/favicon.svg" alt="KOKACB-Work" width="28" height="28">
+      <span class="kw-brand__name">KOKACB-<em>Work</em></span>
+    </a>
+    <div class="kw-actions">
+      <button class="kw-icon-btn" id="btnTheme" type="button" aria-label="切换主题"></button>
+    </div>
+  </div>
+</header>
+
+<main class="hub">
+  <section class="notfound">
+    <p class="notfound__code">ERROR 404</p>
+    <h1>这个地址不在工作台里</h1>
+    <p>你可以返回 KOKACB-Work 首页，或直接进入知识图谱工作台与 CAJ 转 PDF 工具。</p>
+    <div class="notfound__actions">
+      <a class="cta cta--primary" href="/">返回首页</a>
+      <a class="cta" href="/graph/">知识图谱工作台</a>
+      <a class="cta" href="/caj/">CAJ → PDF</a>
+    </div>
+  </section>
+</main>
+
+<script type="module">
+import { bindThemeToggle } from "/shared/theme.js";
+bindThemeToggle(document.getElementById("btnTheme"));
+</script>
+</body>
+</html>

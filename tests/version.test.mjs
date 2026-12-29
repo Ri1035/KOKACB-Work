@@ -1,0 +1,113 @@
+// 全站版本、路由、响应头与必需资产守门测试。
+import assert from "node:assert/strict";
+import { readFile, stat } from "node:fs/promises";
+import test from "node:test";
+import { VERSION as CAJ_VERSION } from "../site/caj/src/config.js";
+import { SITE_ORIGIN, VERSION } from "../site/shared/version.js";
+
+const ROOT = new URL("..", import.meta.url);
+
+test("版本号严格为两段式（禁止多段写法）", () => {
+  assert.match(VERSION, /^v\d+\.\d+$/);
+  assert.equal(CAJ_VERSION, VERSION, "CAJ 模块必须与全站共享单一版本号");
+});
+
+test("CHANGELOG 首条与全站版本一致", async () => {
+  const changelog = await readFile(new URL("CHANGELOG.md", ROOT), "utf8");
+  const first = changelog.match(/^## (v\d+\.\d+)/m)?.[1];
+  assert.equal(first, VERSION, "CHANGELOG 顶部版本应与 shared/version.js 一致");
+});
+
+test("三处页面均登记了版本号节点与网站图标", async () => {
+  for (const rel of ["site/index.html", "site/graph/index.html", "site/caj/index.html"]) {
+    const html = await readFile(new URL(rel, ROOT), "utf8");
+    assert.match(html, /id="version"/, `${rel} 应包含 id="version"`);
+    assert.match(html, /favicon\.svg/, `${rel} 应引用统一图标 favicon.svg`);
+  }
+  const graphHtml = await readFile(new URL("site/graph/index.html", ROOT), "utf8");
+  assert.ok(
+    graphHtml.includes(`<span class="kw-ver" id="version">${VERSION}</span>`),
+    "知识图谱页展示版本号应与全站版本一致",
+  );
+});
+
+test("站点必备静态与函数文件存在", async () => {
+  for (const rel of [
+    "site/index.html",
+    "site/404.html",
+    "site/favicon.svg",
+    "site/robots.txt",
+    "site/sitemap.xml",
+    "site/llms.txt",
+    "site/_headers",
+    "site/_redirects",
+    "site/graph/index.html",
+    "site/caj/index.html",
+    "functions/_lib/r2.js",
+    "functions/r2/[[path]].js",
+    "functions/caj/vendor/caj2pdf/caj2pdf-fonts-v1.bin.js",
+    "wrangler.jsonc",
+    "biome.json",
+    "LICENSE",
+  ]) {
+    await assert.doesNotReject(stat(new URL(rel, ROOT)), `${rel} 应存在`);
+  }
+});
+
+test("_headers 仅对 /caj 路径开启 COEP，避免阻断 /graph 外部资源", async () => {
+  const headers = await readFile(new URL("site/_headers", ROOT), "utf8");
+  const blocks = headers.split(/\r?\n\r?\n+/);
+  const rootBlock = blocks.find((b) => b.trim().startsWith("/*"));
+  const cajBlock = blocks.find((b) => b.trim().startsWith("/caj/*"));
+  assert.ok(rootBlock, "应存在全局 /* 响应头规则");
+  assert.ok(cajBlock, "应存在 /caj/* 响应头规则");
+  assert.doesNotMatch(
+    rootBlock,
+    /Cross-Origin-Embedder-Policy/i,
+    "全局 /* 不得开启 COEP，否则会阻断知识图谱外部资源",
+  );
+  assert.match(cajBlock, /Cross-Origin-Opener-Policy:\s*same-origin/i);
+  assert.match(cajBlock, /Cross-Origin-Embedder-Policy:\s*require-corp/i);
+});
+
+test("llms.txt 覆盖门户、知识图谱与 CAJ 关键选择器", async () => {
+  const [guide, cajHtml] = await Promise.all([
+    readFile(new URL("site/llms.txt", ROOT), "utf8"),
+    readFile(new URL("site/caj/index.html", ROOT), "utf8"),
+  ]);
+  for (const token of [
+    "/graph/",
+    "/caj/",
+    "#fileInput",
+    "#summary",
+    "#zipBtn",
+    "#resetBtn",
+    "__cajState",
+    "100",
+  ]) {
+    assert.ok(guide.includes(token), `llms.txt 应说明 ${token}`);
+  }
+  assert.match(cajHtml, /rel="alternate"[^>]+href="\.\.\/llms\.txt"/);
+});
+
+test("404 页共用统一视觉样式且设置 noindex", async () => {
+  const html = await readFile(new URL("site/404.html", ROOT), "utf8");
+  assert.match(html, /href="\/shared\/tokens\.css"/);
+  assert.match(html, /href="\/styles\.css"/);
+  assert.match(html, /noindex/);
+});
+
+test("robots 与 sitemap 指向全站 canonical 域名", async () => {
+  const [robots, sitemap, homeHtml] = await Promise.all([
+    readFile(new URL("site/robots.txt", ROOT), "utf8"),
+    readFile(new URL("site/sitemap.xml", ROOT), "utf8"),
+    readFile(new URL("site/index.html", ROOT), "utf8"),
+  ]);
+  const canonical = homeHtml.match(/<link rel="canonical" href="(https:\/\/[^/"]+)\/"/)?.[1];
+  assert.equal(canonical, SITE_ORIGIN);
+  const escaped = canonical.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  assert.match(robots, new RegExp(`Sitemap: ${escaped}/sitemap\\.xml`));
+  for (const route of ["/", "/graph/", "/caj/"]) {
+    assert.ok(sitemap.includes(`<loc>${canonical}${route}</loc>`), `sitemap 应包含 ${route}`);
+  }
+});

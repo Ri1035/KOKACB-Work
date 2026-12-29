@@ -1,0 +1,29 @@
+{
+  "name": "kokacb-work",
+  "private": true,
+  "type": "module",
+  "description": "KOKACB-Work：纯浏览器本地运行的工作台集合，内置知识图谱工作台、CAJ 转 PDF 与 Cloudflare R2 同源大文件/模型分发通道。",
+  "license": "MIT",
+  "scripts": {
+    "dev": "node scripts/serve-local.mjs",
+    "dev:cf": "wrangler pages dev site",
+    "test": "node --test tests/*.test.mjs",
+    "check": "biome check .",
+    "format": "biome format --write .",
+    "format:check": "biome format .",
+    "lint": "biome lint .",
+    "sync:vendor": "node scripts/sync-vendor.mjs",
+    "check:graph": "node scripts/check-graph.mjs",
+    "check:watermark": "node scripts/check-watermark.mjs",
+    "check:secrets": "node scripts/check-secrets.mjs",
+    "verify": "npm run check && npm run check:graph && npm run sync:vendor && npm run check:watermark && npm run check:secrets && npm test",
+    "deploy": "wrangler pages deploy site --project-name kokacb-work --branch main"
+  },
+  "dependencies": {
+    "caj2pdf-rust": "^0.8.1"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^1.9.4",
+    "wrangler": "^4.151.3"
+  }
+}
