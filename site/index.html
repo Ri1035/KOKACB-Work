@@ -33,6 +33,7 @@
 <link rel="icon" type="image/svg+xml" href="./favicon.svg">
 <link rel="icon" type="image/png" sizes="512x512" href="./favicon.png">
 <link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<link rel="manifest" href="./manifest.webmanifest">
 <link rel="alternate" type="text/plain" href="./llms.txt" title="自动化操作说明">
 <link rel="stylesheet" href="./fonts.css">
 <link rel="stylesheet" href="./shared/tokens.css">
@@ -65,7 +66,7 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h5"/></svg>
         自动化操作说明 (llms.txt)
       </a>
-      <span class="kw-ver" id="navVersion">v1.1</span>
+      <span class="kw-ver" id="navVersion">v1.2</span>
       <button class="kw-icon-btn" id="btnTheme" type="button" aria-label="切换主题"></button>
     </div>
   </div>
@@ -93,8 +94,8 @@
             <path d="M18 8v32" stroke="currentColor" stroke-width="2.4"/>
             <path d="M33 20v16m0-16-5 5m5-5 5 5" fill="none" stroke="currentColor" stroke-width="2.4" opacity=".7"/>
           </svg>
-          <p class="drop__title">拖入文件，或<span class="u">点此选择</span></p>
-          <p class="drop__hint">支持 <code>.caj</code> <code>.kdh</code> <code>.nh</code> <code>.hn</code> <code>.c8</code> <code>.pdf</code> · 单批最多 100 个 · 并发 2 路</p>
+          <p class="drop__title">拖入文件 / 文件夹，或<span class="u">点此选择</span></p>
+          <p class="drop__hint">支持 <code>.caj</code> <code>.kdh</code> <code>.nh</code> <code>.hn</code> <code>.c8</code> <code>.pdf</code> · 支持 <code>Ctrl+V</code> 粘贴 · 单批最多 100 个</p>
         </div>
         <input type="file" id="fileInput" multiple hidden
                accept=".caj,.kdh,.nh,.c8,.hn,.caa,.teb,.pdf,application/pdf">
@@ -168,6 +169,7 @@
             <button class="btn btn--primary" id="fontCacheDownloadBtn" type="button" disabled>预下载缓存</button>
             <button class="btn btn--ghost" id="fontCacheClearBtn" type="button" disabled>清除缓存</button>
           </div>
+          <small class="ext-quota" id="storageQuota">本机存储检测中…</small>
         </div>
 
         <div class="ext-block ext-block--models">
@@ -226,7 +228,7 @@
 
 <footer class="ws-footer">
   <span>KOKACB-Work · 内核 <a href="https://github.com/rwv/caj2pdf-rust" target="_blank" rel="noreferrer">rwv/caj2pdf-rust</a>（MIT）· 本地运行零上传</span>
-  <span class="version" id="version">v1.1</span>
+  <span class="version" id="version">v1.2</span>
 </footer>
 
 <script type="module" src="./src/main.js"></script>

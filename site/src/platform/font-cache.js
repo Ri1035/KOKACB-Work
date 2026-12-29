@@ -47,6 +47,19 @@ export async function inspectFontCache() {
   }
 }
 
+/** 估算当前源站本机浏览器存储占用与配额（OPFS + CacheStorage） */
+export async function inspectStorageQuota() {
+  if (typeof navigator === "undefined" || typeof navigator.storage?.estimate !== "function") {
+    return null;
+  }
+  try {
+    const { usage = 0, quota = 0 } = await navigator.storage.estimate();
+    return { usage, quota };
+  } catch {
+    return null;
+  }
+}
+
 /** 探测 R2 远端同源字库通道与外挂模型清单（只读） */
 export async function inspectRemoteExtensions() {
   let fontRemoteReady = false;
@@ -68,6 +81,7 @@ export async function inspectRemoteExtensions() {
 
   return {
     fontRemoteReady,
+    vendor: Array.isArray(manifest?.vendor) ? manifest.vendor : [],
     models: Array.isArray(manifest?.models) ? manifest.models : [],
   };
 }

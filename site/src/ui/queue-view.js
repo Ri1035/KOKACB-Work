@@ -98,6 +98,7 @@ export function createQueueView({ root, list, summary, buttons, actions }) {
       </div>
       <div class="row__act">
         <span class="status"></span>
+        <a class="btn" data-action="preview" target="_blank" rel="noopener" hidden>预览</a>
         <a class="btn btn--primary" data-action="download" hidden>下载 PDF</a>
         <button class="btn" type="button" data-action="retry" hidden>重试</button>
         <button class="btn btn--ghost" type="button" data-action="cancel" hidden>取消</button>
@@ -111,6 +112,7 @@ export function createQueueView({ root, list, summary, buttons, actions }) {
       bar: $(".bar", el),
       fill: $("i", el),
       status: $(".status", el),
+      preview: $('[data-action="preview"]', el),
       download: $('[data-action="download"]', el),
       retry: $('[data-action="retry"]', el),
       cancel: $('[data-action="cancel"]', el),
@@ -122,6 +124,9 @@ export function createQueueView({ root, list, summary, buttons, actions }) {
 
     row.name.textContent = item.name;
     row.name.title = item.name;
+    row.preview.addEventListener("click", (event) => {
+      if (!row.url) event.preventDefault();
+    });
     row.download.addEventListener("click", (event) => {
       if (!row.url) event.preventDefault();
     });
@@ -205,9 +210,11 @@ export function createQueueView({ root, list, summary, buttons, actions }) {
       }
       if (ready) {
         if (!row.url) row.url = URL.createObjectURL(item.blob);
+        row.preview.href = row.url;
         row.download.href = row.url;
         row.download.download = outputName(item.name);
       }
+      row.preview.hidden = !ready;
       row.download.hidden = !ready;
       row.retry.hidden = item.status !== STATUS.failed && item.status !== STATUS.cancelled;
       row.cancel.hidden = item.status !== STATUS.running;

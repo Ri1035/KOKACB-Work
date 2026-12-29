@@ -5,11 +5,13 @@ import {
   clearFontCache,
   inspectFontCache,
   inspectRemoteExtensions,
+  inspectStorageQuota,
   prefetchFontPack,
 } from "../platform/font-cache.js";
 
-function formatMiB(bytes) {
+function formatSize(bytes) {
   if (!Number.isFinite(bytes) || bytes <= 0) return "0 MiB";
+  if (bytes >= 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024 * 1024)).toFixed(1)} GiB`;
   return `${(bytes / (1024 * 1024)).toFixed(1)} MiB`;
 }
 
@@ -21,6 +23,7 @@ export function bindCachePanel({
   progressTextEl,
   downloadBtn,
   clearBtn,
+  quotaEl,
   modelsListEl,
 }) {
   if (!statusEl || !downloadBtn || !clearBtn) return;
@@ -33,6 +36,16 @@ export function bindCachePanel({
     busy: false,
     note: "",
   };
+
+  async function renderQuota() {
+    if (!quotaEl) return;
+    const est = await inspectStorageQuota();
+    if (!est || !est.quota) {
+      quotaEl.textContent = "本机存储：由浏览器本地管理";
+      return;
+    }
+    quotaEl.textContent = `本机已用 ${formatSize(est.usage)} / 可用配额 ${formatSize(est.quota)}`;
+  }
 
   function render() {
     if (!state.supported) {
@@ -61,13 +74,13 @@ export function bindCachePanel({
       pillEl.textContent = "本机已缓存";
       pillEl.className = "ext-pill ext-pill--ok";
       statusEl.textContent =
-        state.note || `已缓存 ${formatMiB(FONT_PACK_META.size)} 至本机 OPFS，C8/HN-B 离线可用。`;
+        state.note || `已缓存 ${formatSize(FONT_PACK_META.size)} 至本机 OPFS，C8/HN-B 离线可用。`;
     } else if (state.remoteReady) {
       pillEl.textContent = "未缓存";
       pillEl.className = "ext-pill";
       statusEl.textContent =
         state.note ||
-        `R2 通道就绪（${formatMiB(FONT_PACK_META.size)}），转换 C8/HN-B 时按需拉取，也可先缓存。`;
+        `R2 通道就绪（${formatSize(FONT_PACK_META.size)}），转换 C8/HN-B 时按需拉取，也可先缓存。`;
     } else {
       pillEl.textContent = "按需待连";
       pillEl.className = "ext-pill ext-pill--muted";
@@ -76,23 +89,37 @@ export function bindCachePanel({
     }
   }
 
-  function renderModels(models) {
+  function renderModels(vendor, models) {
     if (!modelsListEl) return;
     modelsListEl.innerHTML = "";
+
+    if (vendor.length) {
+      const totalVendor = vendor.reduce((sum, item) => sum + (Number(item.sizeBytes) || 0), 0);
+      const li = document.createElement("li");
+      li.className = "ext-model-row";
+      const name = document.createElement("span");
+      name.textContent = `图谱同源依赖包（${vendor.length} 项）`;
+      const meta = document.createElement("small");
+      meta.textContent = `R2 · ${formatSize(totalVendor)}`;
+      li.append(name, meta);
+      modelsListEl.appendChild(li);
+    }
+
     if (!models.length) {
       const li = document.createElement("li");
       li.className = "ext-model-empty";
-      li.textContent = "暂未挂载额外模型 · /r2/models/ 只读槽位就绪";
+      li.textContent = "扩展模型槽位就绪（/r2/models/ 只读权重）";
       modelsListEl.appendChild(li);
       return;
     }
+
     for (const m of models) {
       const li = document.createElement("li");
       li.className = "ext-model-row";
       const name = document.createElement("span");
       name.textContent = String(m.name || m.id || "外挂模型");
       const meta = document.createElement("small");
-      meta.textContent = `${m.runtime || "ONNX"} · ${formatMiB(Number(m.sizeBytes))}`;
+      meta.textContent = `${m.runtime || "ONNX"} · ${formatSize(Number(m.sizeBytes))}`;
       li.append(name, meta);
       modelsListEl.appendChild(li);
     }
@@ -111,7 +138,8 @@ export function bindCachePanel({
       note: "",
     };
     render();
-    renderModels(remoteInfo.models);
+    renderModels(remoteInfo.vendor, remoteInfo.models);
+    renderQuota();
   }
 
   downloadBtn.addEventListener("click", async () => {
@@ -136,7 +164,7 @@ export function bindCachePanel({
           if (phase === "verifying") {
             progressTextEl.textContent = "正在校验 SHA-256 完整性…";
           } else {
-            progressTextEl.textContent = `已下载 ${pct}%（${formatMiB(loaded)} / ${formatMiB(total)}）`;
+            progressTextEl.textContent = `已下载 ${pct}%（${formatSize(loaded)} / ${formatSize(total)}）`;
           }
         },
       });
@@ -153,6 +181,7 @@ export function bindCachePanel({
       state.busy = false;
       progressEl.hidden = true;
       render();
+      renderQuota();
     }
   });
 
@@ -162,6 +191,7 @@ export function bindCachePanel({
     state.cached = false;
     state.note = "已清除本机字库缓存，释放约 58.6 MiB 空间。";
     render();
+    renderQuota();
   });
 
   refresh();

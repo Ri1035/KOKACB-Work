@@ -41,9 +41,14 @@ test("两个工具页面均登记版本号节点、统一图标与默认明亮�
     "自动化操作说明 llms.txt 应位于首页顶部导航栏",
   );
   assert.match(homeHtml, /id="fontCacheDownloadBtn"/, "首页应直接展示 R2 外挂缓存管理面板");
+  assert.match(homeHtml, /id="storageQuota"/, "首页应展示本机存储配额信息");
+  assert.match(homeHtml, /manifest\.webmanifest/, "首页应声明 PWA manifest");
   assert.match(homeHtml, /<details class="info-fold">/, "次要说明应默认折叠");
   assert.match(graphHtml, /id="btnToggleSidebar"/, "图谱页应提供左侧栏折叠按钮");
   assert.match(graphHtml, /id="btnToggleInspector"/, "图谱页应提供右侧属性面板折叠按钮");
+  assert.match(graphHtml, /id="btnBackupAll"/, "图谱页应提供全量图谱备份按钮");
+  assert.match(graphHtml, /\/r2\/vendor\/graph\/g6\.min\.js/, "图谱页应优先走 R2 同源引擎加载");
+  assert.doesNotMatch(graphHtml, /miaoda\.feishu\.cn/, "图谱页已改用同源字体，不应再外链飞书字体");
 });
 
 test("站点必备静态与函数文件存在", async () => {
@@ -52,6 +57,9 @@ test("站点必备静态与函数文件存在", async () => {
     "site/styles.css",
     "site/404.html",
     "site/favicon.svg",
+    "site/manifest.webmanifest",
+    "site/sw.js",
+    "site/shared/pwa.js",
     "site/robots.txt",
     "site/sitemap.xml",
     "site/llms.txt",
@@ -69,6 +77,8 @@ test("站点必备静态与函数文件存在", async () => {
   ]) {
     await assert.doesNotReject(stat(new URL(rel, ROOT)), `${rel} 应存在`);
   }
+  const sw = await readFile(new URL("site/sw.js", ROOT), "utf8");
+  assert.ok(sw.includes(`kokacb-work-${VERSION}`), "Service Worker 缓存名应与全站版本同步");
 });
 
 test("_headers 根路径开启 COOP/COEP 并在 /graph/* 剥离，_redirects 兼容旧 /caj 路径", async () => {

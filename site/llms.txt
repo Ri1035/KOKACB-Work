@@ -30,7 +30,7 @@ R2 说明：仅用于只读分发公共外挂资源（C8/HN-B 字库与可选开
 | --- | --- |
 | 文件输入（hidden, multiple） | `#fileInput` |
 | 汇总条 | `#summary`（`data-total` `data-done` `data-failed` `data-cancelled` `data-packing`） |
-| 队列行 | `li.row[data-status][data-name]` |
+| 队列行 | `li.row[data-status][data-name]`（完成项含 `[data-action="preview"]` 与 `[data-action="download"]`） |
 | 重试失败 | `#retryFailedBtn` |
 | 打包下载 | `#zipBtn` |
 | 清空队列 | `#resetBtn` |
@@ -52,6 +52,7 @@ s.total > 0 && s.done + s.failed + s.cancelled === s.total;
 | 右侧属性面板折叠/展开 | `#btnToggleInspector`（快捷键 `]`） |
 | 视图切换 | `#viewSeg button[data-view="2d|3d|mind|notes"]` |
 | 布局切换 | `#layoutSeg button[data-layout="force|circular|radial|tree"]` |
-| 节点搜索 | `#searchInput` |
+| 节点搜索 | `#searchInput`（快捷键 `Ctrl+K` 或 `/`） |
+| 全量图谱备份 | `#btnBackupAll` |
 | 节点 / 关系计数 | `#hudNodes` / `#hudEdges` |
 | 主题切换 | `#btnTheme` |

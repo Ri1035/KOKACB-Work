@@ -1,5 +1,6 @@
 // 装配层：把转换内核、批量队列、外挂缓存面板与全站主题连接起来。
 
+import { registerPwa } from "../shared/pwa.js";
 import { bindThemeToggle } from "../shared/theme.js";
 import { CONCURRENCY, MAX_BATCH, VERSION } from "./config.js";
 import { batchFileName, clampBatch, errorInfo, outputName, uniqueNames } from "./core/format.js";
@@ -12,6 +13,7 @@ import { bindOptions } from "./ui/options.js";
 import { createQueueView } from "./ui/queue-view.js";
 
 bindThemeToggle(document.getElementById("btnTheme"));
+registerPwa();
 
 const drop = document.getElementById("drop");
 const fileInput = document.getElementById("fileInput");
@@ -46,6 +48,7 @@ const cachePanel = bindCachePanel({
   progressTextEl: document.getElementById("fontCacheProgressText"),
   downloadBtn: document.getElementById("fontCacheDownloadBtn"),
   clearBtn: document.getElementById("fontCacheClearBtn"),
+  quotaEl: document.getElementById("storageQuota"),
   modelsListEl: document.getElementById("extModelsList"),
 });
 

@@ -18,8 +18,9 @@
 <link rel="icon" type="image/svg+xml" href="../favicon.svg">
 <link rel="icon" type="image/png" sizes="512x512" href="../favicon.png">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
-<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Space+Grotesk:wght@400;500;600;700&family=Noto+Sans+SC:wght@300;400;500;700&display=swap">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/mind-elixir@5.15.1/dist/MindElixir.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="stylesheet" href="../fonts.css">
+<link rel="stylesheet" href="/r2/vendor/graph/MindElixir.css" onerror="this.onerror=null;this.href='https://cdn.jsdelivr.net/npm/mind-elixir@5.15.1/dist/MindElixir.css'">
 <style>
 /* ============ 设计 token ============ */
 :root{
@@ -763,7 +764,7 @@ html:not([data-theme="light"]) .inspector .ph img{opacity:.82}
     </div>
     <div class="save-state"><span class="dot"></span><span id="saveText">已保存</span></div>
     <a class="kw-llms" href="../llms.txt" title="自动化操作说明">llms.txt</a>
-    <span class="kw-ver" id="version">v1.1</span>
+    <span class="kw-ver" id="version">v1.2</span>
     <button class="icon-btn" id="btnToggleInspector" title="展开/收起右侧属性面板 (])" aria-label="展开或收起右侧属性面板">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></svg>
     </button>
@@ -778,6 +779,9 @@ html:not([data-theme="light"]) .inspector .ph img{opacity:.82}
   <aside class="sidebar" id="sidebar">
     <div class="sec-label">Graphs
       <div class="sec-actions">
+        <button class="new" id="btnBackupAll" title="导出全部图谱备份 (.json)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
+        </button>
         <button class="new" id="btnNewGraph" title="新建图谱">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
         </button>
@@ -1551,14 +1555,56 @@ html:not([data-theme="light"]) .inspector .ph img{opacity:.82}
   </div>
 </div>
 
-<!-- 引入渲染库（jsDelivr） -->
-<script src="https://cdn.jsdelivr.net/npm/@antv/g6@4.8.24/dist/g6.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/3d-force-graph@1.80.1/dist/3d-force-graph.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/mind-elixir@5.15.1/dist/MindElixir.iife.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-
+<!-- 按需引擎加载器：同源 R2 优先，失败自动回退 jsDelivr，首屏仅加载 G6 减少 ~58% 流量 -->
 <script>
 "use strict";
+const VENDOR_LIBS = {
+  g6: {
+    check: () => typeof window.G6 !== "undefined",
+    urls: ["/r2/vendor/graph/g6.min.js", "https://cdn.jsdelivr.net/npm/@antv/g6@4.8.24/dist/g6.min.js"],
+  },
+  "3d": {
+    check: () => typeof window.ForceGraph3D === "function",
+    urls: ["/r2/vendor/graph/3d-force-graph.min.js", "https://cdn.jsdelivr.net/npm/3d-force-graph@1.80.1/dist/3d-force-graph.min.js"],
+  },
+  mind: {
+    check: () => typeof window.MindElixir !== "undefined",
+    urls: ["/r2/vendor/graph/MindElixir.iife.js", "https://cdn.jsdelivr.net/npm/mind-elixir@5.15.1/dist/MindElixir.iife.js"],
+  },
+  xlsx: {
+    check: () => typeof window.XLSX !== "undefined",
+    urls: ["/r2/vendor/graph/xlsx.full.min.js", "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"],
+  },
+};
+const _vendorPending = {};
+function loadScriptTag(src){
+  return new Promise((resolve, reject)=>{
+    const s = document.createElement("script");
+    s.src = src;
+    s.async = true;
+    s.onload = ()=>resolve();
+    s.onerror = ()=>{ s.remove(); reject(new Error("加载失败: " + src)); };
+    document.head.appendChild(s);
+  });
+}
+function ensureVendor(key){
+  const spec = VENDOR_LIBS[key];
+  if(!spec) return Promise.reject(new Error("未知依赖: " + key));
+  if(spec.check()) return Promise.resolve();
+  if(_vendorPending[key]) return _vendorPending[key];
+  _vendorPending[key] = (async ()=>{
+    let lastErr = null;
+    for(const url of spec.urls){
+      try{
+        await loadScriptTag(url);
+        if(spec.check()) return;
+      }catch(err){ lastErr = err; }
+    }
+    delete _vendorPending[key];
+    throw lastErr || new Error("引擎加载失败: " + key);
+  })();
+  return _vendorPending[key];
+}
 /* ================= 数据层 ================= */
 const CATS = [
   {key:"role",     name:"角色",     color:"#5EE6C7"},
@@ -2776,7 +2822,7 @@ function escapeHtml(s){
   return String(s==null?"":s).replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 }
 /* ================= 3D 视图 ================= */
-function render3D(){
+async function render3D(){
   if(g6Graph){ g6Graph.destroy(); g6Graph=null; }
   if(mind){ try{ mind.destroy && mind.destroy(); }catch(e){} mind=null; }
   const g = current();
@@ -2784,6 +2830,12 @@ function render3D(){
   el.emptyHint.classList.toggle("on", g && g.nodes.length===0);
   if(fg3d){ try{ fg3d._destructor && fg3d._destructor(); }catch(e){} fg3d=null; }
   if(!g || g.nodes.length===0) return;
+  if(typeof ForceGraph3D !== "function"){
+    el.canvas3d.innerHTML = `<div class="view-err"><div class="t">正在按需加载 3D 引擎…</div><div class="s">首次打开 3D 视图时加载（约 1.3 MiB），完成后自动渲染</div></div>`;
+    try{ await ensureVendor("3d"); }catch(err){ console.error(err); }
+    if(currentView !== "3d") return;
+    el.canvas3d.innerHTML = "";
+  }
   const W = el.canvas3d.clientWidth || 800, H = el.canvas3d.clientHeight || 500;
   const data = {
     nodes: g.nodes.map(n=>({ id:n.id, name:n.label, color:n.color, val: 2 + g.edges.filter(e=>e.source===n.id||e.target===n.id).length })),
@@ -2863,7 +2915,7 @@ function graphToTree(){
   }
   return { nodeData: rootNode };
 }
-function renderMind(){
+async function renderMind(){
   if(g6Graph){ g6Graph.destroy(); g6Graph=null; }
   if(fg3d){ try{ fg3d._destructor && fg3d._destructor(); }catch(e){} fg3d=null; }
   const g = current();
@@ -2871,6 +2923,14 @@ function renderMind(){
   el.emptyHint.classList.toggle("on", g && g.nodes.length===0);
   if(mind){ try{ mind.destroy && mind.destroy(); }catch(e){} mind=null; }
   if(!g || g.nodes.length===0) return;
+  if(typeof MindElixir === "undefined"){
+    el.canvasMind.innerHTML = `<div class="view-err"><div class="t">正在按需加载思维导图引擎…</div></div>`;
+    try{ await ensureVendor("mind"); }catch(err){
+      el.canvasMind.innerHTML = `<div class="view-err"><div class="t">思维导图引擎加载失败</div><div class="s">请检查网络连接后重试。</div></div>`;
+      return;
+    }
+    if(currentView !== "mind") return;
+  }
   const tree = graphToTree();
   el.canvasMind.innerHTML = "";
   const MindCls = MindElixir.default || MindElixir;
@@ -3502,15 +3562,34 @@ el.graphList.addEventListener("click", e=>{
   if(item && !e.target.closest(".del")) switchGraph(item.dataset.id);
 });
 
-/* ---- 导入 ---- */
+/* ---- 全量工作区备份 ---- */
+$("#btnBackupAll")?.addEventListener("click", ()=>{
+  const stamp = new Date().toISOString().slice(0,10);
+  const payload = {
+    format: "kokacb-work-graphs-backup",
+    version: "v1.2",
+    exportedAt: new Date().toISOString(),
+    currentId,
+    graphs,
+    customThemes,
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type:"application/json;charset=utf-8" });
+  downloadBlob(blob, `kokacb-graphs-backup-${stamp}.json`);
+  toast(`已导出全部 ${graphs.length} 个图谱备份`);
+});
+
+/* ---- 导入（单图谱 JSON/CSV/Excel 或全量备份 JSON） ---- */
 el.btnImport.addEventListener("click", ()=>{
   const input = document.createElement("input");
   input.type = "file"; input.accept = ".json,application/json,.csv,text/csv,.xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel";
-  input.addEventListener("change", ()=>{
+  input.addEventListener("change", async ()=>{
     const file = input.files && input.files[0]; if(!file) return;
     const low = file.name.toLowerCase();
     if(low.endsWith(".xlsx") || low.endsWith(".xls")){
-      if(typeof XLSX === "undefined"){ toast("Excel 解析库加载失败，请检查网络后重试"); return; }
+      if(typeof XLSX === "undefined"){
+        toast("正在按需加载 Excel 解析引擎…");
+        try{ await ensureVendor("xlsx"); }catch(e){ toast("Excel 解析库加载失败，请检查网络后重试"); return; }
+      }
       const reader = new FileReader();
       reader.onload = ()=>{
         try{
@@ -3534,6 +3613,23 @@ el.btnImport.addEventListener("click", ()=>{
           g = parseCSV(text);
         } else {
           const data = JSON.parse(text);
+          if(Array.isArray(data.graphs) && data.graphs.length){
+            const imported = data.graphs.map(item => normalize({
+              ...item,
+              id: nid("g"),
+              name: item.name || "导入图谱",
+            }));
+            graphs.push(...imported);
+            if(Array.isArray(data.customThemes) && data.customThemes.length){
+              const known = new Set(customThemes.map(t => t.id));
+              data.customThemes.forEach(t => { if(t?.id && !known.has(t.id)) customThemes.push(t); });
+              persistCustomThemes();
+            }
+            persist(); renderGraphList();
+            switchGraph(imported[0].id);
+            toast(`已从备份导入 ${imported.length} 个图谱`);
+            return;
+          }
           g = { id:nid("g"), name:data.name||file.name.replace(/\.json$/i,""), nodes:data.nodes||[], edges:data.edges||[] };
         }
         g = normalize(g);
@@ -4297,11 +4393,34 @@ window.addEventListener("resize", ()=>{ clearTimeout(resizeAll._t); resizeAll._t
   new MutationObserver(syncInspectorLayout).observe(el.inspector, { attributes: true, attributeFilter: ["class"] });
   window.addEventListener("resize", applySideState);
   window.addEventListener("keydown", (e)=>{
+    if((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k"){
+      e.preventDefault();
+      el.searchInput?.focus();
+      el.searchInput?.select();
+      return;
+    }
     const tag = (e.target && e.target.tagName || "").toLowerCase();
-    if(tag==="input" || tag==="textarea" || tag==="select" || e.target?.isContentEditable) return;
+    if(tag==="input" || tag==="textarea" || tag==="select" || e.target?.isContentEditable){
+      if(e.key === "Escape" && e.target === el.searchInput){
+        el.searchInput.value = "";
+        el.searchInput.blur();
+      }
+      return;
+    }
     if(e.metaKey || e.ctrlKey || e.altKey) return;
-    if(e.key === "["){ e.preventDefault(); toggleSidebar(); }
+    if(e.key === "/"){ e.preventDefault(); el.searchInput?.focus(); el.searchInput?.select(); }
+    else if(e.key === "["){ e.preventDefault(); toggleSidebar(); }
     else if(e.key === "]"){ e.preventDefault(); btnToggleInsp.click(); }
+  }, true);
+
+  window.addEventListener("storage", (e)=>{
+    if(e.key === "vibe_theme" && e.newValue && e.newValue !== theme){
+      theme = e.newValue;
+      applyTheme();
+      if(currentView==="2d") render2D();
+      else if(currentView==="3d") render3D();
+      else if(currentView==="mind") renderMind();
+    }
   });
 
   applySideState();
@@ -4309,7 +4428,7 @@ window.addEventListener("resize", ()=>{ clearTimeout(resizeAll._t); resizeAll._t
 })();
 
 /* ================= 初始化 ================= */
-(function init(){
+(async function init(){
   applyTheme();
   applyCanvasBg();
   initFonts();
@@ -4325,9 +4444,17 @@ window.addEventListener("resize", ()=>{ clearTimeout(resizeAll._t); resizeAll._t
   renderTagBar();
   applyComboUI(); // 恢复 Combo 分组开关状态
   syncGraphSettings(); // 恢复当前图谱的画布背景与布局参数
-  switchView("2d");
   updateHistoryBtns();
   markSaved();
+  try{
+    await ensureVendor("g6");
+    switchView("2d");
+  }catch(err){
+    el.canvas2d.innerHTML = `<div class="view-err"><div class="t">2D 图谱引擎加载失败</div><div class="s">请检查网络连接后刷新重试。</div></div>`;
+  }
+  if("serviceWorker" in navigator && window.isSecureContext){
+    navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(()=>{});
+  }
 })();
 </script>
 </body>
