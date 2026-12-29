@@ -93,7 +93,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // 页面与应用脚本/样式：网络优先、断网回退缓存，避免发版升级时 HTML 与 JS/CSS 版本撕裂
+  // 页面与应用脚本/样式：条件验证网络优先、断网回退缓存，避免发版升级时 HTML 与 JS/CSS 版本撕裂
   if (
     request.mode === "navigate" ||
     url.pathname === "/" ||
@@ -101,7 +101,7 @@ self.addEventListener("fetch", (event) => {
     APP_ASSET_EXT_RE.test(url.pathname)
   ) {
     event.respondWith(
-      fetch(request)
+      fetch(request, { cache: "no-cache" })
         .then((res) => {
           if (res.ok && res.type === "basic") {
             const copy = res.clone();
