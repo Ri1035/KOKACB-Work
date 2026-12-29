@@ -30,11 +30,13 @@ R2 说明：仅用于只读分发公共外挂资源（C8/HN-B 字库与可选开
 | --- | --- |
 | 文件输入（hidden, multiple） | `#fileInput` |
 | 汇总条 | `#summary`（`data-total` `data-done` `data-failed` `data-cancelled` `data-packing`） |
-| 队列行 | `li.row[data-status][data-name]`（完成项含 `[data-action="preview"]` 与 `[data-action="download"]`） |
+| 队列行 | `li.row[data-status][data-name]`（完成项含 `[data-action="ocr"]`、`[data-action="preview"]`、`[data-action="download"]`） |
 | 重试失败 | `#retryFailedBtn` |
 | 打包下载 | `#zipBtn` |
 | 清空队列 | `#resetBtn` |
 | 字库缓存操作 | `#fontCacheDownloadBtn` / `#fontCacheClearBtn` / `#fontCacheStatus` |
+| OCR 模型缓存操作 | `#ocrCacheDownloadBtn` / `#ocrCacheClearBtn` / `#ocrCacheStatus` |
+| 本地文字提取弹窗 | `#ocrDialog`（`#ocrPageRange`、`#ocrMode`、`#ocrStartBtn`、`#ocrOutput`、`#ocrDownloadTxtBtn`、`#ocrDownloadMdBtn`） |
 | 版本号 | `#version` |
 
 ### 就绪判据

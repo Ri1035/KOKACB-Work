@@ -2,6 +2,13 @@
 
 版本号严格遵循两段式规范：`v1.0` 起步，次版本逢十进一（`v1.0` → `v1.9` → `v2.0`）。
 
+## v1.3 (2026-12-29)
+
+- 正式接入 R2 只读外挂轻量中文 OCR 模型（**PP-OCRv4** 检测/识别 ONNX 模型与中文字典，共 14.9 MiB，托管于 `kokacb-work/models/ppocr-v4-ch/`）与同源推理运行时（`esearch-ocr` + `onnxruntime-web` WASM SIMD 多线程 + `pdfjs-dist`，托管于 `kokacb-work/vendor/ocr/`）。
+- 首页（CAJ → PDF）转换完成项新增「文字提取」入口（`#ocrDialog`）：支持页码范围筛选、智能提取（原生文本层直提，HN-A / 扫描图像页自动走本地 PP-OCRv4 推理）与全部强制 OCR 模式，支持实时流式展示与一键复制、导出 `.txt` / `.md`，文件全程在浏览器本地处理绝不上传。
+- 右侧外挂资源与 OPFS 缓存面板新增「PP-OCRv4 中文识别模型」独立缓存管理块（支持一键预下载、SHA-256 完整性校验、离线复用与一键清除释放空间），外挂清单同步展示已登记的模型与运行时。
+- 修复知识图谱工作台（`/graph/`）中 `Ctrl+K` / `/` 快捷键未绑定至 `#searchInput` 实例引用的问题，全视图下均可一键聚焦节点搜索。
+
 ## v1.2 (2026-12-29)
 
 - 知识图谱核心引擎（G6、3d-force-graph、MindElixir、SheetJS，共 5 项约 4.23 MiB）托管至 Cloudflare R2 `kokacb-work/vendor/graph/` 同源分发并保留 jsDelivr 自动回退；`3d-force-graph`、`MindElixir` 与 `xlsx` 改为按需懒加载，图谱首屏脚本下载量直降约 58%；字体改用同源本地子集，彻底移除外部字体镜像依赖。

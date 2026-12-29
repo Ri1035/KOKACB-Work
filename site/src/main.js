@@ -9,6 +9,7 @@ import { saveArchive } from "./platform/archive.js";
 import { convertFile } from "./platform/engine.js";
 import { bindCachePanel } from "./ui/cache-panel.js";
 import { bindDropzone } from "./ui/dropzone.js";
+import { createOcrDialog } from "./ui/ocr-dialog.js";
 import { bindOptions } from "./ui/options.js";
 import { createQueueView } from "./ui/queue-view.js";
 
@@ -48,8 +49,37 @@ const cachePanel = bindCachePanel({
   progressTextEl: document.getElementById("fontCacheProgressText"),
   downloadBtn: document.getElementById("fontCacheDownloadBtn"),
   clearBtn: document.getElementById("fontCacheClearBtn"),
+  ocrStatusEl: document.getElementById("ocrCacheStatus"),
+  ocrPillEl: document.getElementById("ocrCachePill"),
+  ocrProgressEl: document.getElementById("ocrCacheProgress"),
+  ocrProgressBarEl: document.getElementById("ocrCacheBar"),
+  ocrProgressTextEl: document.getElementById("ocrCacheProgressText"),
+  ocrDownloadBtn: document.getElementById("ocrCacheDownloadBtn"),
+  ocrClearBtn: document.getElementById("ocrCacheClearBtn"),
   quotaEl: document.getElementById("storageQuota"),
   modelsListEl: document.getElementById("extModelsList"),
+});
+
+/** 本地 PDF 文字提取 / PP-OCRv4 扫描页识别弹窗 */
+const ocrDialog = createOcrDialog({
+  dialog: document.getElementById("ocrDialog"),
+  titleEl: document.getElementById("ocrDialogTitle"),
+  metaEl: document.getElementById("ocrDialogMeta"),
+  closeBtn: document.getElementById("ocrCloseBtn"),
+  rangeInput: document.getElementById("ocrPageRange"),
+  modeSelect: document.getElementById("ocrMode"),
+  startBtn: document.getElementById("ocrStartBtn"),
+  cancelBtn: document.getElementById("ocrCancelBtn"),
+  progressWrap: document.getElementById("ocrProgress"),
+  progressBar: document.getElementById("ocrProgressBar"),
+  progressText: document.getElementById("ocrProgressText"),
+  errorEl: document.getElementById("ocrError"),
+  outputEl: document.getElementById("ocrOutput"),
+  formatButtons: Array.from(document.querySelectorAll("[data-ocr-fmt]")),
+  copyBtn: document.getElementById("ocrCopyBtn"),
+  downloadTxtBtn: document.getElementById("ocrDownloadTxtBtn"),
+  downloadMdBtn: document.getElementById("ocrDownloadMdBtn"),
+  onModelCached: () => cachePanel?.refresh(),
 });
 
 const queue = createQueue({
@@ -69,6 +99,10 @@ const view = createQueueView({
   summary,
   buttons,
   actions: {
+    onOcr: (id) => {
+      const target = queue.items.find((entry) => entry.id === id);
+      if (target?.blob) ocrDialog.open(target);
+    },
     onRetry: (id) => queue.retry(id),
     onCancel: (id) => queue.cancel(id),
   },

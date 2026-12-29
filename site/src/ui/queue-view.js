@@ -98,6 +98,7 @@ export function createQueueView({ root, list, summary, buttons, actions }) {
       </div>
       <div class="row__act">
         <span class="status"></span>
+        <button class="btn" type="button" data-action="ocr" hidden>文字提取</button>
         <a class="btn" data-action="preview" target="_blank" rel="noopener" hidden>预览</a>
         <a class="btn btn--primary" data-action="download" hidden>下载 PDF</a>
         <button class="btn" type="button" data-action="retry" hidden>重试</button>
@@ -112,6 +113,7 @@ export function createQueueView({ root, list, summary, buttons, actions }) {
       bar: $(".bar", el),
       fill: $("i", el),
       status: $(".status", el),
+      ocr: $('[data-action="ocr"]', el),
       preview: $('[data-action="preview"]', el),
       download: $('[data-action="download"]', el),
       retry: $('[data-action="retry"]', el),
@@ -124,6 +126,7 @@ export function createQueueView({ root, list, summary, buttons, actions }) {
 
     row.name.textContent = item.name;
     row.name.title = item.name;
+    row.ocr.addEventListener("click", () => actions.onOcr?.(item.id));
     row.preview.addEventListener("click", (event) => {
       if (!row.url) event.preventDefault();
     });
@@ -214,6 +217,7 @@ export function createQueueView({ root, list, summary, buttons, actions }) {
         row.download.href = row.url;
         row.download.download = outputName(item.name);
       }
+      row.ocr.hidden = !ready;
       row.preview.hidden = !ready;
       row.download.hidden = !ready;
       row.retry.hidden = item.status !== STATUS.failed && item.status !== STATUS.cancelled;

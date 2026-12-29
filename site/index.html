@@ -66,7 +66,7 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h5"/></svg>
         自动化操作说明 (llms.txt)
       </a>
-      <span class="kw-ver" id="navVersion">v1.2</span>
+      <span class="kw-ver" id="navVersion">v1.3</span>
       <button class="kw-icon-btn" id="btnTheme" type="button" aria-label="切换主题"></button>
     </div>
   </div>
@@ -169,6 +169,24 @@
             <button class="btn btn--primary" id="fontCacheDownloadBtn" type="button" disabled>预下载缓存</button>
             <button class="btn btn--ghost" id="fontCacheClearBtn" type="button" disabled>清除缓存</button>
           </div>
+        </div>
+
+        <div class="ext-block">
+          <div class="ext-block__top">
+            <strong>PP-OCRv4 中文识别模型</strong>
+            <span class="ext-pill" id="ocrCachePill">检测中</span>
+          </div>
+          <p class="ext-block__status" id="ocrCacheStatus">正在检测本机 OCR 模型缓存状态…</p>
+
+          <div class="ext-progress" id="ocrCacheProgress" hidden>
+            <div class="bar"><i id="ocrCacheBar"></i></div>
+            <small id="ocrCacheProgressText"></small>
+          </div>
+
+          <div class="ext-block__actions">
+            <button class="btn btn--primary" id="ocrCacheDownloadBtn" type="button" disabled>预下载缓存</button>
+            <button class="btn btn--ghost" id="ocrCacheClearBtn" type="button" disabled>清除缓存</button>
+          </div>
           <small class="ext-quota" id="storageQuota">本机存储检测中…</small>
         </div>
 
@@ -215,7 +233,7 @@
           <tbody>
             <tr><td>CAJ 经典</td><td><code>.caj</code></td><td><span class="tag tag--ok">支持</span></td><td>重建 PDF 并写入大纲书签</td></tr>
             <tr><td>KDH 2.00</td><td><code>.kdh</code> <code>.caj</code></td><td><span class="tag tag--ok">支持</span></td><td>还原内嵌 PDF 后输出</td></tr>
-            <tr><td>HN-A</td><td><code>.hn</code> <code>.nh</code> <code>.caj</code></td><td><span class="tag tag--ok">支持（图像）</span></td><td>扫描页，无文字层，可保留书签</td></tr>
+            <tr><td>HN-A</td><td><code>.hn</code> <code>.nh</code> <code>.caj</code></td><td><span class="tag tag--ok">支持（图像 + OCR）</span></td><td>扫描页，可保留书签；转换后可点击「文字提取」调用本地 PP-OCRv4 识别</td></tr>
             <tr><td>HN-B / C8</td><td><code>.c8</code> <code>.caj</code></td><td><span class="tag tag--ok">支持（R2 字库）</span></td><td>图像页直出；原生文本页按需使用本机 OPFS 缓存的 R2 字库</td></tr>
             <tr><td>纯 PDF</td><td><code>.pdf</code> <code>.caj</code></td><td><span class="tag tag--ok">支持</span></td><td>校验并按需修复后原样输出</td></tr>
             <tr><td>CAA / TEB / CAS</td><td><code>.caa</code> <code>.teb</code> <code>.cas</code></td><td><span class="tag tag--no">仅识别 / 不支持</span></td><td>给出清晰错误码与原因提示</td></tr>
@@ -226,9 +244,59 @@
   </details>
 </main>
 
+<dialog class="ocr-dialog" id="ocrDialog" aria-labelledby="ocrDialogTitle">
+  <div class="ocr-dialog__panel">
+    <div class="ocr-dialog__head">
+      <div class="ocr-dialog__title-wrap">
+        <strong id="ocrDialogTitle">本地文字提取</strong>
+        <span class="ocr-dialog__meta" id="ocrDialogMeta">浏览器本地推理 · 文件不上传</span>
+      </div>
+      <button class="btn btn--ghost" id="ocrCloseBtn" type="button" aria-label="关闭窗口">关闭</button>
+    </div>
+
+    <div class="ocr-dialog__controls">
+      <label class="ocr-field">
+        <span>页码范围 <em>（留空表示全部）</em></span>
+        <input type="text" id="ocrPageRange" placeholder="例如 1-5, 8" autocomplete="off" spellcheck="false">
+      </label>
+      <label class="ocr-field">
+        <span>识别策略</span>
+        <select id="ocrMode">
+          <option value="auto" selected>智能提取（扫描页自动 OCR）</option>
+          <option value="ocr">全部强制本地 PP-OCRv4</option>
+        </select>
+      </label>
+      <div class="ocr-dialog__run">
+        <button class="btn btn--primary" id="ocrStartBtn" type="button">开始提取</button>
+        <button class="btn" id="ocrCancelBtn" type="button" hidden>取消</button>
+      </div>
+    </div>
+
+    <div class="ocr-dialog__progress" id="ocrProgress" hidden>
+      <div class="bar"><i id="ocrProgressBar"></i></div>
+      <small id="ocrProgressText"></small>
+    </div>
+    <p class="notice" id="ocrError" role="alert" hidden></p>
+
+    <div class="ocr-dialog__toolbar">
+      <div class="ocr-seg" role="group" aria-label="输出格式">
+        <button class="ocr-seg__btn is-on" type="button" data-ocr-fmt="txt" aria-pressed="true">纯文本 TXT</button>
+        <button class="ocr-seg__btn" type="button" data-ocr-fmt="md" aria-pressed="false">Markdown</button>
+      </div>
+      <div class="ocr-dialog__export">
+        <button class="btn" id="ocrCopyBtn" type="button" disabled>复制全文</button>
+        <button class="btn" id="ocrDownloadTxtBtn" type="button" disabled>导出 .txt</button>
+        <button class="btn btn--primary" id="ocrDownloadMdBtn" type="button" disabled>导出 .md</button>
+      </div>
+    </div>
+
+    <textarea class="ocr-dialog__output" id="ocrOutput" rows="12" readonly placeholder="点击「开始提取」后，文本将逐页显示在此处（全部处理均在本机浏览器完成，绝不上传文档）。"></textarea>
+  </div>
+</dialog>
+
 <footer class="ws-footer">
-  <span>KOKACB-Work · 内核 <a href="https://github.com/rwv/caj2pdf-rust" target="_blank" rel="noreferrer">rwv/caj2pdf-rust</a>（MIT）· 本地运行零上传</span>
-  <span class="version" id="version">v1.2</span>
+  <span>KOKACB-Work · 内核 <a href="https://github.com/rwv/caj2pdf-rust" target="_blank" rel="noreferrer">rwv/caj2pdf-rust</a>（MIT）· OCR <a href="https://github.com/PaddlePaddle/PaddleOCR" target="_blank" rel="noreferrer">PP-OCRv4</a>（Apache-2.0）· 本地运行零上传</span>
+  <span class="version" id="version">v1.3</span>
 </footer>
 
 <script type="module" src="./src/main.js"></script>
