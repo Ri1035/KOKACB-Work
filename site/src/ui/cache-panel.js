@@ -97,20 +97,16 @@ export function bindCachePanel({
     if (fontState.cached) {
       pillEl.textContent = "本机已缓存";
       pillEl.className = "ext-pill ext-pill--ok";
-      statusEl.textContent =
-        fontState.note ||
-        `已缓存 ${formatSize(FONT_PACK_META.size)} 至本机 OPFS，C8/HN-B 离线可用。`;
+      statusEl.textContent = fontState.note || "已缓存在本机 OPFS，C8 / HN-B 离线可用。";
     } else if (fontState.remoteReady) {
       pillEl.textContent = "未缓存";
       pillEl.className = "ext-pill";
-      statusEl.textContent =
-        fontState.note ||
-        `R2 通道就绪（${formatSize(FONT_PACK_META.size)}），转换 C8/HN-B 时按需拉取，也可先缓存。`;
+      statusEl.textContent = fontState.note || "转换 C8 / HN-B 时按需拉取，也可先缓存离线复用。";
     } else {
       pillEl.textContent = "按需待连";
       pillEl.className = "ext-pill ext-pill--muted";
       statusEl.textContent =
-        fontState.note || "当前未探测到 R2 字库通道；常规 CAJ / KDH / PDF / HN-A 可直接本地转换。";
+        fontState.note || "未探测到 R2 字库通道，常规 CAJ / KDH / PDF 可直接转换。";
     }
   }
 
@@ -142,19 +138,15 @@ export function bindCachePanel({
     if (ocrState.cached) {
       ocrPillEl.textContent = "本机已缓存";
       ocrPillEl.className = "ext-pill ext-pill--ok";
-      ocrStatusEl.textContent =
-        ocrState.note ||
-        `已缓存 ${formatSize(OCR_MODEL_PACK.totalSize)} 至本机 OPFS，扫描页本地识别离线可用。`;
+      ocrStatusEl.textContent = ocrState.note || "已缓存在本机 OPFS，扫描页本地 OCR 离线可用。";
     } else if (ocrState.remoteReady) {
       ocrPillEl.textContent = "未缓存";
       ocrPillEl.className = "ext-pill";
-      ocrStatusEl.textContent =
-        ocrState.note ||
-        `R2 通道就绪（${formatSize(OCR_MODEL_PACK.totalSize)}），用于扫描 PDF / HN-A 浏览器本地文字提取。`;
+      ocrStatusEl.textContent = ocrState.note || "用于 HN-A 与扫描 PDF 浏览器本地中文文字提取。";
     } else {
       ocrPillEl.textContent = "按需待连";
       ocrPillEl.className = "ext-pill ext-pill--muted";
-      ocrStatusEl.textContent = ocrState.note || "当前未探测到 R2 OCR 模型通道。";
+      ocrStatusEl.textContent = ocrState.note || "未探测到 R2 OCR 模型通道。";
     }
   }
 
@@ -301,7 +293,7 @@ export function bindCachePanel({
     if (fontState.busy) return;
     await clearFontCache();
     fontState.cached = false;
-    fontState.note = "已清除本机字库缓存，释放约 58.6 MiB 空间。";
+    fontState.note = `已清除本机字库缓存，释放约 ${formatSize(FONT_PACK_META.size)} 空间。`;
     renderFont();
     renderQuota();
   });
@@ -354,7 +346,7 @@ export function bindCachePanel({
       if (ocrState.busy) return;
       await clearOcrModelCache();
       ocrState.cached = false;
-      ocrState.note = "已清除本机 OCR 模型缓存，释放约 14.9 MiB 空间。";
+      ocrState.note = `已清除本机 OCR 模型缓存，释放约 ${formatSize(OCR_MODEL_PACK.totalSize)} 空间。`;
       renderOcr();
       renderQuota();
     });

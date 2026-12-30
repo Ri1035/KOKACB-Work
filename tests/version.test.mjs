@@ -37,9 +37,10 @@ test("两个工具页面均登记版本号节点、统一图标与默认明亮�
   );
   assert.match(
     homeHtml,
-    /<header[\s\S]*href="\.\/llms\.txt"[\s\S]*<\/header>/,
-    "自动化操作说明 llms.txt 应位于首页顶部导航栏",
+    /<header[\s\S]*id="btnCopyLlms"[\s\S]*href="\.\/llms\.txt"[\s\S]*<\/header>/,
+    "首页顶栏应提供一键复制 AI 提示词按钮与 llms.txt 入口",
   );
+  assert.match(graphHtml, /id="btnCopyLlms"/, "图谱页顶栏应提供一键复制 AI 提示词按钮");
   assert.match(homeHtml, /id="fontCacheDownloadBtn"/, "首页应直接展示 R2 外挂缓存管理面板");
   assert.match(homeHtml, /id="storageQuota"/, "首页应展示本机存储配额信息");
   assert.match(homeHtml, /manifest\.webmanifest/, "首页应声明 PWA manifest");
@@ -60,6 +61,7 @@ test("站点必备静态与函数文件存在", async () => {
     "site/manifest.webmanifest",
     "site/sw.js",
     "site/shared/pwa.js",
+    "site/shared/llms-copy.js",
     "site/robots.txt",
     "site/sitemap.xml",
     "site/llms.txt",

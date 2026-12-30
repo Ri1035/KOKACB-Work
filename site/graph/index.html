@@ -191,8 +191,9 @@ svg{display:block}
 .kw-mini-nav a{display:inline-flex;align-items:center;padding:4px 9px;border-radius:6px;font-size:12px;font-weight:500;color:var(--text-2);text-decoration:none;white-space:nowrap;transition:color .15s,background .15s}
 .kw-mini-nav a:hover{color:var(--text);background:var(--panel-3)}
 .kw-mini-nav a[aria-current="page"]{color:var(--accent);background:var(--accent-dim)}
-.kw-llms{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 8px;border-radius:6px;border:1px solid var(--line);background:var(--panel-2);color:var(--text-2);text-decoration:none;font-size:11.5px;font-weight:500;white-space:nowrap;transition:all .15s}
-.kw-llms:hover{color:var(--accent);border-color:var(--accent);background:var(--accent-dim)}
+.kw-llms{display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 9px;border-radius:7px;border:1px solid var(--line);background:var(--panel-2);color:var(--text-2);font-family:var(--sans);font-size:11.5px;font-weight:500;cursor:pointer;white-space:nowrap;flex-shrink:0;transition:all .15s}
+.kw-llms:hover,.kw-llms.is-copied{color:var(--accent);border-color:var(--accent);background:var(--accent-dim)}
+.kw-llms svg{width:12px;height:12px;flex-shrink:0}
 .kw-ver{font-family:var(--mono);font-size:11px;color:var(--text-3);padding:2px 7px;border-radius:6px;border:1px solid var(--line);background:var(--panel-2);white-space:nowrap}
 .topbar .crumb{display:flex;align-items:center;gap:8px;color:var(--text-2);font-size:13px;min-width:0}
 .topbar .crumb .sep{color:var(--text-3)}
@@ -763,8 +764,8 @@ html:not([data-theme="light"]) .inspector .ph img{opacity:.82}
       <input id="searchInput" type="text" placeholder="搜索节点，回车定位…" autocomplete="off">
     </div>
     <div class="save-state"><span class="dot"></span><span id="saveText">已保存</span></div>
-    <a class="kw-llms" href="../llms.txt" title="自动化操作说明">llms.txt</a>
-    <span class="kw-ver" id="version">v1.4</span>
+    <button class="kw-llms" id="btnCopyLlms" type="button" title="点击自动复制给 AI 浏览器代理的精简操作提示词"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span data-llms-label>AI 提示词 · 复制</span></button>
+    <span class="kw-ver" id="version">v1.5</span>
     <button class="icon-btn" id="btnFocusMode" title="专注模式：一键收起/恢复双侧栏 (F)" aria-label="切换专注画布模式">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
     </button>
@@ -3578,7 +3579,7 @@ $("#btnBackupAll")?.addEventListener("click", ()=>{
   const stamp = new Date().toISOString().slice(0,10);
   const payload = {
     format: "kokacb-work-graphs-backup",
-    version: "v1.4",
+    version: "v1.5",
     exportedAt: new Date().toISOString(),
     currentId,
     graphs,
@@ -4516,6 +4517,26 @@ window.addEventListener("resize", ()=>{ clearTimeout(resizeAll._t); resizeAll._t
   }catch(err){
     el.canvas2d.innerHTML = `<div class="view-err"><div class="t">2D 图谱引擎加载失败</div><div class="s">请检查网络连接后刷新重试。</div></div>`;
   }
+  $("#btnCopyLlms")?.addEventListener("click", async ()=>{
+    const btn = $("#btnCopyLlms");
+    try{
+      const res = await fetch("../llms.txt", { cache: "no-cache" });
+      if(!res.ok) throw new Error("HTTP " + res.status);
+      const text = (await res.text()).trim();
+      await navigator.clipboard.writeText(text);
+      btn.classList.add("is-copied");
+      const lab = btn.querySelector("[data-llms-label]");
+      if(lab) lab.textContent = "已复制提示词";
+      toast("已复制 AI 操作提示词");
+      setTimeout(()=>{
+        btn.classList.remove("is-copied");
+        if(lab) lab.textContent = "AI 提示词 · 复制";
+      }, 2000);
+    }catch(_){
+      window.open("../llms.txt", "_blank", "noopener");
+    }
+  });
+
   if("serviceWorker" in navigator && window.isSecureContext){
     navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(()=>{});
   }

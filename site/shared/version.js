@@ -1,6 +1,6 @@
 // 全站单一版本与路由常量源（两段式版本号：v1.0 → v1.9 → v2.0，逢十进一）
 
-export const VERSION = "v1.4";
+export const VERSION = "v1.5";
 export const SITE_NAME = "KOKACB-Work";
 export const SITE_ORIGIN = "https://kokacb-work.pages.dev";
 

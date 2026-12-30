@@ -1,5 +1,6 @@
 // 装配层：把转换内核、批量队列、外挂缓存面板与全站主题连接起来。
 
+import { bindLlmsCopy } from "../shared/llms-copy.js";
 import { registerPwa } from "../shared/pwa.js";
 import { bindThemeToggle } from "../shared/theme.js";
 import { CONCURRENCY, MAX_BATCH, VERSION } from "./config.js";
@@ -16,7 +17,23 @@ import { createQueueView } from "./ui/queue-view.js";
 import { createSplitDialog } from "./ui/split-dialog.js";
 
 bindThemeToggle(document.getElementById("btnTheme"));
+bindLlmsCopy(document.getElementById("btnCopyLlms"), { url: "./llms.txt" });
 registerPwa();
+
+/** 折叠按钮：高级选项（TTKN）与 R2 资源清单 */
+function bindDisclosure(buttonId, panelId) {
+  const btn = document.getElementById(buttonId);
+  const panel = document.getElementById(panelId);
+  if (!btn || !panel) return;
+  btn.addEventListener("click", () => {
+    const open = panel.hidden;
+    panel.hidden = !open;
+    btn.setAttribute("aria-expanded", open ? "true" : "false");
+  });
+}
+
+bindDisclosure("btnAdvToggle", "optionsPanel");
+bindDisclosure("btnToggleManifest", "extManifestDrawer");
 
 const drop = document.getElementById("drop");
 const fileInput = document.getElementById("fileInput");

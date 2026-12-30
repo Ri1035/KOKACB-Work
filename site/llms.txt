@@ -1,64 +1,24 @@
-# KOKACB-Work — 自动化操作说明
+# KOKACB-Work AI 操作提示词
+URL: https://kokacb-work.pages.dev
+模式: 纯浏览器本地处理，无需登录。
 
-站点：https://kokacb-work.pages.dev
-性质：纯前端本地运行，文件与图谱数据不上传服务器，无需登录。
-R2 说明：仅用于只读分发公共外挂资源（C8/HN-B 字库与可选开源模型权重），绝不存储用户文件。
+## 1. CAJ / KDH / NH / C8 / PDF -> PDF（路由 `/`）
+1. 给 `#fileInput`（hidden, multiple）赋值文件，单批上限 100（`__cajState().batchLimit`）。
+2. 轮询 `window.__cajState()`，直至 `total > 0 && done + failed + cancelled === total`。
+3. 导出：单文件点 `li.row [data-action="download"]`；批量打包点 `#zipBtn`；合并 PDF 点 `#mergePdfBtn`（需 `done >= 2`）。
+4. 下一批前点 `#resetBtn` 清空；失败重试点 `#retryFailedBtn`。
 
-## 站点路由
+选择器：
+- 汇总：`#summary`（`data-total` `data-done` `data-failed` `data-cancelled` `data-packing`）
+- 行项：`li.row[data-status][data-name]`（`[data-action="ocr|split|preview|download|retry|cancel"]`）
+- 本地 OCR：`li.row [data-action="ocr"]` -> `#ocrDialog`（`#ocrPageRange`、`#ocrMode`、`#ocrStartBtn`、`[data-ocr-layout]`、`#ocrOutput`、`#ocrDownloadTxtBtn`、`#ocrDownloadMdBtn`）
+- 按页拆分：`li.row [data-action="split"]` -> `#splitDialog`（`#splitPageRange`、`#splitRotation`、`#splitExportBtn`）
+- 预缓存外挂：字库 `#fontCacheDownloadBtn`；OCR 模型 `#ocrCacheDownloadBtn`
 
-- `/` —— CAJ → PDF 文档转换首页（Rust + WASM 内核，支持 OPFS 外挂字库缓存与流式 ZIP 打包）
-- `/graph/` —— 知识图谱工作台（2D / 3D / 思维导图 / 笔记大纲，本地 localStorage 持久化）
-- `/r2/models/manifest.json` —— R2 只读外挂资源清单（JSON）
-
-## CAJ → PDF（/）四步操作
-
-1. 打开 `https://kokacb-work.pages.dev/`。
-2. 选文件：`#fileInput`（隐藏的 multiple input，直接赋值，不必点按钮）。
-3. 等转换：轮询 `window.__cajState()`，当 `done + failed + cancelled === total` 且 `total > 0` 即完成。
-4. 下载：点 `#zipBtn`，接住浏览器 download 事件（打包成 zip）。
-
-### 硬性规则
-
-- 单批最多 100 个文件（`__cajState().batchLimit`），超出部分会被忽略并提示。
-- 下一批前先点 `#resetBtn` 清空队列；并发数固定为 2。
-- 转换结果仅驻留本机内存 / OPFS，关闭页面即释放；C8 / HN-B 字库可在右侧外挂缓存面板预下载或转换时按需写入 OPFS。
-- 失败项可点 `#retryFailedBtn` 或逐行 `[data-action="retry"]` 重试。
-
-### 稳定选择器
-
-| 用途 | 选择器 |
-| --- | --- |
-| 文件输入（hidden, multiple） | `#fileInput` |
-| 汇总条 | `#summary`（`data-total` `data-done` `data-failed` `data-cancelled` `data-packing`） |
-| 队列行 | `li.row[data-status][data-name]`（完成项含 `[data-action="ocr"]`、`[data-action="split"]`、`[data-action="preview"]`、`[data-action="download"]`） |
-| 合并多个 PDF | `#mergePdfBtn`（已完成 ≥ 2 份时启用） |
-| 拆分 PDF 弹窗 | `#splitDialog`（`#splitPageRange`、`#splitRotation`、`#splitExportBtn`） |
-| 重试失败 | `#retryFailedBtn` |
-| 打包下载 | `#zipBtn` |
-| 清空队列 | `#resetBtn` |
-| 字库缓存操作 | `#fontCacheDownloadBtn` / `#fontCacheClearBtn` / `#fontCacheStatus` |
-| OCR 模型缓存操作 | `#ocrCacheDownloadBtn` / `#ocrCacheClearBtn` / `#ocrCacheStatus` |
-| 本地文字提取弹窗 | `#ocrDialog`（`#ocrPageRange`、`#ocrMode`、`#ocrStartBtn`、`[data-ocr-layout]`、`#ocrOutput`、`#ocrDownloadTxtBtn`、`#ocrDownloadMdBtn`） |
-| 版本号 | `#version` |
-
-### 就绪判据
-
-```js
-const s = window.__cajState();
-s.total > 0 && s.done + s.failed + s.cancelled === s.total;
-```
-
-## 知识图谱工作台（/graph/）关键选择器
-
-| 用途 | 选择器 |
-| --- | --- |
-| 左侧栏折叠/展开 | `#btnToggleSidebar`（快捷键 `[`） |
-| 右侧属性面板折叠/展开 | `#btnToggleInspector`（快捷键 `]`） |
-| 专注画布模式 | `#btnFocusMode`（快捷键 `F`，一键收起/恢复双侧栏） |
-| 视图切换 | `#viewSeg button[data-view="2d|3d|mind|notes"]` |
-| 布局切换 | `#layoutSeg button[data-layout="force|circular|radial|tree"]` |
-| 节点搜索 | `#searchInput`（快捷键 `Ctrl+K` 或 `/`） |
-| 全量图谱备份 | `#btnBackupAll` |
-| 导入 / 导出 | `#btnImport`（支持 JSON / CSV / Excel / Markdown / Mermaid）；`#exportPop`（含 Mermaid 与 Markdown） |
-| 节点 / 关系计数 | `#hudNodes` / `#hudEdges` |
-| 主题切换 | `#btnTheme` |
+## 2. 知识图谱工作台（路由 `/graph/`）
+- 视图：`#viewSeg button[data-view="2d|3d|mind|notes"]`
+- 布局：`#layoutSeg button[data-layout="force|circular|radial|tree"]`
+- 侧栏与专注：`#btnToggleSidebar`（`[`）、`#btnToggleInspector`（`]`）、`#btnFocusMode`（`F`）
+- 搜索：`#searchInput`（`Ctrl+K` 或 `/`）
+- 导入导出：`#btnImport`（JSON/CSV/XLSX/MD/Mermaid）、`#btnExportPop` -> `#exportPop .fmt[data-fmt]` -> `#btnExportGo`、`#btnBackupAll`
+- 计数：`#hudNodes`、`#hudEdges`

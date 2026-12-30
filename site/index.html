@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>KOKACB-Work · CAJ 转 PDF（浏览器本地转换）</title>
-<meta name="description" content="纯浏览器本地运行的 CAJ / KDH / NH / C8 / PDF 转通用 PDF 工具，基于 caj2pdf-rust WebAssembly 内核与 R2 只读外挂字库，文件全程不上传。">
-<meta name="theme-color" content="#F6F7F9">
+<meta name="description" content="纯浏览器本地运行的 CAJ / KDH / NH / C8 / PDF 转通用 PDF 工具，支持本地 PP-OCRv4 文字提取、合并与拆分，文件全程不上传。">
+<meta name="theme-color" content="#F5F7FA">
 <script>
 (() => {
   try {
@@ -20,7 +20,7 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="KOKACB-Work">
 <meta property="og:title" content="KOKACB-Work · CAJ 转 PDF（浏览器本地转换）">
-<meta property="og:description" content="纯浏览器本地转换 CAJ / KDH / NH / C8 / PDF，文件不上传；配套知识图谱工作台。">
+<meta property="og:description" content="纯浏览器本地转换 CAJ / KDH / NH / C8 / PDF，支持本地 OCR、合并与拆分；配套知识图谱工作台。">
 <meta property="og:url" content="https://kokacb-work.pages.dev/">
 <meta property="og:locale" content="zh_CN">
 <meta property="og:image" content="https://kokacb-work.pages.dev/og-image.png">
@@ -28,13 +28,13 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="KOKACB-Work · CAJ 转 PDF">
-<meta name="twitter:description" content="纯浏览器本地转换，文件不上传。支持批量与流式打包下载。">
+<meta name="twitter:description" content="纯浏览器本地转换，文件不上传。支持批量转换、本地 OCR 与流式打包下载。">
 <meta name="twitter:image" content="https://kokacb-work.pages.dev/og-image.png">
 <link rel="icon" type="image/svg+xml" href="./favicon.svg">
 <link rel="icon" type="image/png" sizes="512x512" href="./favicon.png">
 <link rel="apple-touch-icon" href="./apple-touch-icon.png">
 <link rel="manifest" href="./manifest.webmanifest">
-<link rel="alternate" type="text/plain" href="./llms.txt" title="自动化操作说明">
+<link rel="alternate" type="text/plain" href="./llms.txt" title="AI 操作提示词">
 <link rel="stylesheet" href="./fonts.css">
 <link rel="stylesheet" href="./shared/tokens.css">
 <link rel="stylesheet" href="./styles.css">
@@ -62,11 +62,19 @@
     </div>
 
     <div class="kw-actions">
-      <a class="kw-link" href="./llms.txt">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h5"/></svg>
-        自动化操作说明 (llms.txt)
-      </a>
-      <span class="kw-ver" id="navVersion">v1.4</span>
+      <div class="kw-prompt-pill">
+        <button class="kw-prompt-copy" id="btnCopyLlms" type="button" title="点击自动复制给 AI 浏览器代理的精简操作提示词">
+          <span class="kw-prompt-copy__icon" data-llms-icon>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          </span>
+          <span data-llms-label>AI 操作提示词</span>
+          <span class="kw-prompt-copy__hint" data-llms-hint>点击复制</span>
+        </button>
+        <a class="kw-prompt-open" href="./llms.txt" target="_blank" rel="noopener" title="查看原始 llms.txt" aria-label="查看原始 llms.txt">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg>
+        </a>
+      </div>
+      <span class="kw-ver" id="navVersion">v1.5</span>
       <button class="kw-icon-btn" id="btnTheme" type="button" aria-label="切换主题"></button>
     </div>
   </div>
@@ -74,33 +82,32 @@
 
 <main class="workspace">
   <div class="ws-head">
-    <div class="ws-head__title">
+    <div class="ws-head__left">
       <h1>CAJ → PDF <em>本地转换</em></h1>
-      <span class="ws-head__note">Rust + WASM 浏览器内解析 · 文件全程不上传</span>
+      <span class="ws-badge"><i aria-hidden="true"></i>Rust + WASM 浏览器内解析 · 文件零上传</span>
     </div>
   </div>
 
-  <div class="ws-grid">
-    <!-- 左侧主区：直接亮出转换区、简洁选项与队列 -->
-    <section class="ws-main" aria-label="文档转换">
-      <div class="drop" id="drop" tabindex="0" role="button" aria-label="选择或拖入 CAJ、KDH、NH、C8、PDF 文件">
-        <span class="corner corner--tl" aria-hidden="true"></span>
-        <span class="corner corner--tr" aria-hidden="true"></span>
-        <span class="corner corner--bl" aria-hidden="true"></span>
-        <span class="corner corner--br" aria-hidden="true"></span>
-        <div class="drop__inner">
-          <svg class="drop__icon" viewBox="0 0 48 48" aria-hidden="true">
-            <path d="M10 8h13a6 6 0 0 1 6 6v26H16a6 6 0 0 1-6-6z" fill="none" stroke="currentColor" stroke-width="2.4"/>
-            <path d="M18 8v32" stroke="currentColor" stroke-width="2.4"/>
-            <path d="M33 20v16m0-16-5 5m5-5 5 5" fill="none" stroke="currentColor" stroke-width="2.4" opacity=".7"/>
+  <!-- 主角：一体式工作台主卡（拖放舞台 + 内嵌选项栏 + 折叠高级设置） -->
+  <section class="wb-card" aria-label="文档转换">
+    <div class="drop" id="drop" tabindex="0" role="button" aria-label="选择或拖入 CAJ、KDH、NH、C8、PDF 文件">
+      <div class="drop__inner">
+        <div class="drop__emblem" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+            <path d="M14 2v6h6"/>
+            <path d="M12 18v-6m0 0-2.5 2.5M12 12l2.5 2.5"/>
           </svg>
-          <p class="drop__title">拖入文件 / 文件夹，或<span class="u">点此选择</span></p>
-          <p class="drop__hint">支持 <code>.caj</code> <code>.kdh</code> <code>.nh</code> <code>.hn</code> <code>.c8</code> <code>.pdf</code> · 支持 <code>Ctrl+V</code> 粘贴 · 单批最多 100 个</p>
         </div>
-        <input type="file" id="fileInput" multiple hidden
-               accept=".caj,.kdh,.nh,.c8,.hn,.caa,.teb,.pdf,application/pdf">
+        <p class="drop__title">拖放文件或文件夹到此处</p>
+        <p class="drop__hint">支持 CAJ · KDH · NH · HN · C8 · PDF &nbsp;·&nbsp; 支持 <kbd>Ctrl+V</kbd> 粘贴 &nbsp;·&nbsp; 单批最多 100 个</p>
+        <span class="drop__cta">选择文件</span>
       </div>
+      <input type="file" id="fileInput" multiple hidden
+             accept=".caj,.kdh,.nh,.c8,.hn,.caa,.teb,.pdf,application/pdf">
+    </div>
 
+    <div class="wb-bar">
       <div class="quick-opts">
         <label class="qopt">
           <input type="checkbox" id="optBookmarks" checked>
@@ -115,96 +122,125 @@
           <span>启用 C8/HN-B 外挂字库</span>
         </label>
       </div>
+      <button class="wb-adv-toggle" id="btnAdvToggle" type="button" aria-expanded="false" aria-controls="optionsPanel">
+        <span>高级选项</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
+    </div>
 
-      <details class="fold-bar" id="optionsPanel">
-        <summary class="fold-bar__summary">高级选项（TTKN 解密响应值）</summary>
-        <div class="fold-bar__body">
-          <label class="ttkn-field">
-            <span>TTKN 响应值 <em>（32 位十六进制，仅本地解密使用）</em></span>
-            <input type="text" id="optTtkn" maxlength="32" autocomplete="off" spellcheck="false"
-                   placeholder="例如 0123456789abcdef0123456789abcdef">
-            <small id="optTtknHint" class="opt__hint"></small>
-          </label>
-        </div>
-      </details>
+    <div class="wb-adv-panel" id="optionsPanel" hidden>
+      <label class="ttkn-field">
+        <span>TTKN 解密响应值 <em>（32 位十六进制，仅本地解密使用）</em></span>
+        <input type="text" id="optTtkn" maxlength="32" autocomplete="off" spellcheck="false"
+               placeholder="例如 0123456789abcdef0123456789abcdef">
+        <small id="optTtknHint" class="opt__hint"></small>
+      </label>
+    </div>
+  </section>
 
-      <div class="queue" id="queue" hidden>
-        <div class="queue__head">
-          <span class="mono-label">转换队列</span>
-          <div class="queue__tools">
-            <button class="btn" id="retryFailedBtn" type="button" disabled>重试失败</button>
-            <button class="btn" id="mergePdfBtn" type="button" disabled>合并 PDF</button>
-            <button class="btn btn--primary" id="zipBtn" type="button" disabled>打包下载</button>
-            <button class="btn" id="cancelAllBtn" type="button" disabled>取消全部</button>
-            <button class="btn btn--ghost" id="clearFinishedBtn" type="button" disabled>清除已完成</button>
-            <button class="btn btn--ghost" id="resetBtn" type="button" disabled>清空</button>
-          </div>
-        </div>
-        <p class="summary" id="summary" role="status" aria-live="polite"></p>
-        <p class="notice" id="notice" role="alert" hidden></p>
-        <ul class="list" id="list" role="list"></ul>
+  <!-- 转换队列（添加文件后展开） -->
+  <section class="queue" id="queue" hidden aria-label="转换队列">
+    <div class="queue__head">
+      <span class="mono-label">转换队列</span>
+      <div class="queue__tools">
+        <button class="btn" id="retryFailedBtn" type="button" disabled>重试失败</button>
+        <button class="btn" id="mergePdfBtn" type="button" disabled>合并 PDF</button>
+        <button class="btn btn--primary" id="zipBtn" type="button" disabled>打包下载</button>
+        <button class="btn" id="cancelAllBtn" type="button" disabled>取消全部</button>
+        <button class="btn btn--ghost" id="clearFinishedBtn" type="button" disabled>清除已完成</button>
+        <button class="btn btn--ghost" id="resetBtn" type="button" disabled>清空</button>
       </div>
-    </section>
+    </div>
+    <p class="summary" id="summary" role="status" aria-live="polite"></p>
+    <p class="notice" id="notice" role="alert" hidden></p>
+    <ul class="list" id="list" role="list"></ul>
+  </section>
 
-    <!-- 右侧副栏：直接亮出 R2 只读外挂资源与本机 OPFS 缓存 -->
-    <aside class="ws-side" aria-label="外挂资源与本机缓存">
-      <div class="ext-card">
-        <div class="ext-card__head">
-          <span class="mono-label">R2 只读外挂 · 本机 OPFS 缓存</span>
-        </div>
-        <p class="ext-card__scope">仅拉取公共外挂资源缓存在本机浏览器，不存储用户文件。</p>
-
-        <div class="ext-block">
-          <div class="ext-block__top">
-            <strong>C8 / HN-B 原生文本字库</strong>
-            <span class="ext-pill" id="fontCachePill">检测中</span>
-          </div>
-          <p class="ext-block__status" id="fontCacheStatus">正在检测本机 OPFS 缓存状态…</p>
-
-          <div class="ext-progress" id="fontCacheProgress" hidden>
-            <div class="bar"><i id="fontCacheBar"></i></div>
-            <small id="fontCacheProgressText"></small>
-          </div>
-
-          <div class="ext-block__actions">
-            <button class="btn btn--primary" id="fontCacheDownloadBtn" type="button" disabled>预下载缓存</button>
-            <button class="btn btn--ghost" id="fontCacheClearBtn" type="button" disabled>清除缓存</button>
-          </div>
-        </div>
-
-        <div class="ext-block">
-          <div class="ext-block__top">
-            <strong>PP-OCRv4 中文识别模型</strong>
-            <span class="ext-pill" id="ocrCachePill">检测中</span>
-          </div>
-          <p class="ext-block__status" id="ocrCacheStatus">正在检测本机 OCR 模型缓存状态…</p>
-
-          <div class="ext-progress" id="ocrCacheProgress" hidden>
-            <div class="bar"><i id="ocrCacheBar"></i></div>
-            <small id="ocrCacheProgressText"></small>
-          </div>
-
-          <div class="ext-block__actions">
-            <button class="btn btn--primary" id="ocrCacheDownloadBtn" type="button" disabled>预下载缓存</button>
-            <button class="btn btn--ghost" id="ocrCacheClearBtn" type="button" disabled>清除缓存</button>
-          </div>
-          <small class="ext-quota" id="storageQuota">本机存储检测中…</small>
-        </div>
-
-        <div class="ext-block ext-block--models">
-          <div class="ext-block__top">
-            <strong>外挂模型清单</strong>
-            <span class="ext-pill ext-pill--muted">/r2/models/</span>
-          </div>
-          <ul class="ext-models" id="extModelsList" role="list">
-            <li class="ext-model-empty">正在读取只读清单…</li>
-          </ul>
-        </div>
+  <!-- 对称 Bento 双卡：R2 只读外挂资源与本机 OPFS 缓存 -->
+  <section class="ext-section" aria-label="外挂资源与本机缓存">
+    <div class="ext-head">
+      <div class="ext-head__left">
+        <span class="mono-label">R2 只读外挂 · 本机 OPFS 缓存</span>
+        <span class="ext-head__sep" aria-hidden="true">·</span>
+        <span class="ext-head__note">仅缓存公共外挂资源，绝不存储用户文件</span>
       </div>
-    </aside>
-  </div>
+      <div class="ext-head__right">
+        <span class="ext-quota" id="storageQuota">本机存储检测中…</span>
+        <button class="ext-manifest-btn" id="btnToggleManifest" type="button" aria-expanded="false" aria-controls="extManifestDrawer">
+          <span>资源清单</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+      </div>
+    </div>
 
-  <!-- 次要格式与变式说明全部默认折叠 -->
+    <div class="ext-grid">
+      <article class="ext-tile">
+        <div class="ext-tile__top">
+          <div class="ext-tile__title">
+            <span class="ext-tile__ico" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7V4h16v3M9 20h6M12 4v16"/></svg>
+            </span>
+            <div>
+              <strong>C8 / HN-B 原生文本字库</strong>
+              <span class="ext-tile__size">58.6 MiB</span>
+            </div>
+          </div>
+          <span class="ext-pill" id="fontCachePill">检测中</span>
+        </div>
+
+        <p class="ext-tile__status" id="fontCacheStatus">正在检测本机 OPFS 缓存状态…</p>
+
+        <div class="ext-progress" id="fontCacheProgress" hidden>
+          <div class="bar"><i id="fontCacheBar"></i></div>
+          <small id="fontCacheProgressText"></small>
+        </div>
+
+        <div class="ext-tile__foot">
+          <button class="btn" id="fontCacheDownloadBtn" type="button" disabled>预下载缓存</button>
+          <button class="btn btn--ghost" id="fontCacheClearBtn" type="button" disabled>清除缓存</button>
+        </div>
+      </article>
+
+      <article class="ext-tile">
+        <div class="ext-tile__top">
+          <div class="ext-tile__title">
+            <span class="ext-tile__ico" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7V5a2 2 0 0 1 2-2h2M16 3h2a2 2 0 0 1 2 2v2M20 17v2a2 2 0 0 1-2 2h-2M8 21H6a2 2 0 0 1-2-2v-2"/><path d="M8 12h8M8 9h5M8 15h6"/></svg>
+            </span>
+            <div>
+              <strong>PP-OCRv4 中文识别模型</strong>
+              <span class="ext-tile__size">14.9 MiB</span>
+            </div>
+          </div>
+          <span class="ext-pill" id="ocrCachePill">检测中</span>
+        </div>
+
+        <p class="ext-tile__status" id="ocrCacheStatus">正在检测本机 OCR 模型缓存状态…</p>
+
+        <div class="ext-progress" id="ocrCacheProgress" hidden>
+          <div class="bar"><i id="ocrCacheBar"></i></div>
+          <small id="ocrCacheProgressText"></small>
+        </div>
+
+        <div class="ext-tile__foot">
+          <button class="btn" id="ocrCacheDownloadBtn" type="button" disabled>预下载缓存</button>
+          <button class="btn btn--ghost" id="ocrCacheClearBtn" type="button" disabled>清除缓存</button>
+        </div>
+      </article>
+    </div>
+
+    <div class="ext-manifest-drawer" id="extManifestDrawer" hidden>
+      <div class="ext-manifest-drawer__head">
+        <span>R2 同源只读清单</span>
+        <code>/r2/models/manifest.json</code>
+      </div>
+      <ul class="ext-models" id="extModelsList" role="list">
+        <li class="ext-model-empty">正在读取只读清单…</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- 次要格式与变式说明默认折叠 -->
   <details class="info-fold">
     <summary class="info-fold__summary">查看支持的格式、上限与 CAJ 家族变式说明</summary>
     <div class="info-fold__body">
@@ -217,7 +253,7 @@
         <article class="mcard">
           <span class="tag tag--ok">R2 字库</span>
           <strong>HN-A / HN-B / C8</strong>
-          <p>扫描图像页直接输出；原生文本页启用 R2 字库（58.6 MiB，OPFS 缓存一次复用）即可转换。</p>
+          <p>扫描图像页直接输出并支持本地 PP-OCRv4 提取；原生文本页按需使用 OPFS 缓存的 R2 字库。</p>
         </article>
         <article class="mcard">
           <span class="tag tag--no">不支持</span>
@@ -236,7 +272,7 @@
             <tr><td>KDH 2.00</td><td><code>.kdh</code> <code>.caj</code></td><td><span class="tag tag--ok">支持</span></td><td>还原内嵌 PDF 后输出</td></tr>
             <tr><td>HN-A</td><td><code>.hn</code> <code>.nh</code> <code>.caj</code></td><td><span class="tag tag--ok">支持（图像 + OCR）</span></td><td>扫描页，可保留书签；转换后可点击「文字提取」调用本地 PP-OCRv4 识别</td></tr>
             <tr><td>HN-B / C8</td><td><code>.c8</code> <code>.caj</code></td><td><span class="tag tag--ok">支持（R2 字库）</span></td><td>图像页直出；原生文本页按需使用本机 OPFS 缓存的 R2 字库</td></tr>
-            <tr><td>纯 PDF</td><td><code>.pdf</code> <code>.caj</code></td><td><span class="tag tag--ok">支持</span></td><td>校验并按需修复后原样输出</td></tr>
+            <tr><td>纯 PDF</td><td><code>.pdf</code> <code>.caj</code></td><td><span class="tag tag--ok">支持</span></td><td>校验并按需修复后原样输出，支持本地合并与按页拆分</td></tr>
             <tr><td>CAA / TEB / CAS</td><td><code>.caa</code> <code>.teb</code> <code>.cas</code></td><td><span class="tag tag--no">仅识别 / 不支持</span></td><td>给出清晰错误码与原因提示</td></tr>
           </tbody>
         </table>
@@ -338,7 +374,7 @@
 
 <footer class="ws-footer">
   <span>KOKACB-Work · 内核 <a href="https://github.com/rwv/caj2pdf-rust" target="_blank" rel="noreferrer">rwv/caj2pdf-rust</a>（MIT）· OCR <a href="https://github.com/PaddlePaddle/PaddleOCR" target="_blank" rel="noreferrer">PP-OCRv4</a>（Apache-2.0）· 本地运行零上传</span>
-  <span class="version" id="version">v1.4</span>
+  <span class="version" id="version">v1.5</span>
 </footer>
 
 <script type="module" src="./src/main.js"></script>
